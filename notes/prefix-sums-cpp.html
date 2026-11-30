@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prefix Sums in C++</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --sunk:#E9EDF4; --ink:#141A26; --muted:#586277; --line:#D8DEE8;
+  --accent:#2747C9; --on-accent:#FFFFFF; --ok:#2C7A38; --warn:#B4441C; --tip:#0D7A84;
+  --code-bg:#F7F8FB; --c-kw:#2747C9; --c-type:#0D7A84; --c-str:#A86400; --c-num:#A3367A; --c-com:#7A8396; --c-pre:#2C7A38;
+  --f-display:"Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:24px 72px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:25px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;margin-top:10px}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:68ch}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:4px}
+
+.top{max-width:1120px;margin:0 auto 28px;display:flex;flex-direction:column;gap:14px}
+.back{font-size:14px;text-decoration:none;align-self:flex-start;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 12px;border-radius:999px}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.facts span{font-family:var(--f-mono);font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 9px;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
+
+.layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px;align-items:start}
+nav.toc{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc .eyebrow{margin-bottom:6px}
+nav.toc a{color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--ink)}
+nav.toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+nav.toc .lvl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
+
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+section>p,section li{max-width:72ch}
+section ul,section ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.badge{font-family:var(--f-mono);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:4px;align-self:flex-start}
+.b1{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.b2{color:var(--accent);background:color-mix(in srgb, var(--accent) 13%, transparent)}
+.b3{color:var(--tip);background:color-mix(in srgb, var(--tip) 13%, transparent)}
+.b4{color:var(--warn);background:color-mix(in srgb, var(--warn) 13%, transparent)}
+
+/* code */
+.code{position:relative}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13.2px;line-height:1.6;tab-size:4}
+pre code{background:none;padding:0;font-size:inherit;border-radius:0}
+.tk-kw{color:var(--c-kw);font-weight:600}
+.tk-ty{color:var(--c-type)}
+.tk-str{color:var(--c-str)}
+.tk-num{color:var(--c-num)}
+.tk-com{color:var(--c-com);font-style:italic}
+.tk-pre{color:var(--c-pre)}
+.copy{position:absolute;top:8px;right:8px;font:500 11.5px/1 var(--f-body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;opacity:.85}
+.copy:hover{color:var(--accent);border-color:var(--accent);opacity:1}
+
+/* callouts */
+.note{border-left:3px solid var(--c,var(--accent));background:color-mix(in srgb, var(--c,var(--accent)) 7%, var(--surface));border-radius:0 8px 8px 0;padding:11px 14px;font-size:14.5px;max-width:78ch}
+.note b:first-child{display:block;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--accent));margin-bottom:2px}
+.note.warn{--c:var(--warn)}
+.note.tip{--c:var(--tip)}
+.note.ok{--c:var(--ok)}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--sunk)}
+tr:last-child td{border-bottom:none}
+td.t{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+td code{white-space:nowrap}
+
+/* array diagrams */
+.mem{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-x:auto}
+.arr{display:grid;grid-template-columns:64px repeat(var(--n), minmax(40px, 1fr));gap:4px;min-width:calc(64px + var(--n) * 44px);align-items:stretch}
+.arr .lbl{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;align-items:center}
+.pc{min-height:46px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg);transition:background .2s,border-color .2s}
+.pc small{font-size:10px;font-weight:400;color:var(--muted)}
+.pc.blank{border-style:dashed;background:none;color:var(--muted);font-weight:400}
+.pc.in{background:color-mix(in srgb, var(--accent) 18%, transparent);border-color:color-mix(in srgb, var(--accent) 50%, transparent)}
+.pc.plus{background:color-mix(in srgb, var(--ok) 20%, transparent);border:2px solid var(--ok)}
+.pc.minus{background:color-mix(in srgb, var(--warn) 18%, transparent);border:2px solid var(--warn)}
+.pc.unk{border-style:dashed;color:var(--muted);font-weight:400}
+.pc.just{border:2px solid var(--accent);background:color-mix(in srgb, var(--accent) 12%, transparent)}
+.cap{font-size:13.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.grids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.g2{display:grid;gap:4px;grid-template-columns:repeat(var(--c), 44px)}
+.g2 .pc{min-height:40px}
+.g2 .hd{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+
+/* live lab */
+.lab{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.ctrl input[type=text]{font:500 14px var(--f-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 9px;width:260px;max-width:100%}
+.ctrl input[type=range]{accent-color:var(--accent);width:150px}
+.ctrl output{font-family:var(--f-mono);font-size:13px;color:var(--ink);min-width:18px}
+.btn{font:600 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.pri:hover{color:var(--on-accent);filter:brightness(1.08)}
+.log{font-family:var(--f-mono);font-size:13px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;white-space:pre-wrap}
+
+/* practice */
+ol.practice{list-style:none;padding:0;gap:4px}
+ol.practice li{max-width:none}
+ol.practice label{display:grid;grid-template-columns:20px 28px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+ol.practice input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+ol.practice .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+ol.practice .why{display:block;font-size:13px;color:var(--muted)}
+ol.practice input:checked ~ span .pname{text-decoration:line-through;color:var(--muted)}
+.diff{font-family:var(--f-mono);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:4px}
+.diff.e{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.diff.m{color:var(--c-str);background:color-mix(in srgb, var(--c-str) 13%, transparent)}
+.diff.h{color:var(--warn);background:color-mix(in srgb, var(--warn) 13%, transparent)}
+.prog{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+
+/* quiz */
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;max-width:80ch}
+details.q summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:14.5px}
+details.q[open] summary{border-bottom:1px dashed var(--line)}
+details.q .a{padding:11px 14px;font-size:14.5px;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+
+.keys{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:18px 20px}
+.keys ul{margin-top:10px}
+footer{max-width:1120px;margin:56px auto 0;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:24px}
+  nav.toc{position:static;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:none}
+  nav.toc .eyebrow{width:100%}
+  nav.toc .lvl{display:none}
+  nav.toc a{border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:4px 10px}
+  nav.toc a.on{border-color:var(--accent)}
+  ol.practice label{grid-template-columns:20px 1fr auto}
+  ol.practice .num{display:none}
+  .ctrl input[type=text]{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="back" href="../index.html#prereqs">← Back to the handbook</a>
+  <span class="eyebrow">Prerequisite 03 · C++ · Before NeetCode 150</span>
+  <h1>Prefix Sums in C++</h1>
+  <p class="lede">A prefix sum is a list of running totals. You spend O(n) once to build it, and then the sum of any range of the array takes O(1): one subtraction. Combined with a hash map, it solves "count the subarrays that add up to k" in one pass. These notes start from the running total, build it yourself in 1D and 2D, then show the interview patterns that use it.</p>
+  <div class="facts">
+    <span>Level <b>Beginner → Advanced</b></span>
+    <span>Reading <b>≈ 70 min</b></span>
+    <span>Practice <b>12 problems</b></span>
+    <span>Header <b>&lt;numeric&gt;</b></span>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <span class="eyebrow">On this page</span>
+    <a href="#why">Why it matters</a>
+    <span class="lvl">Level 1 · The idea</span>
+    <a href="#idea">Running totals</a>
+    <a href="#formula">The range sum formula</a>
+    <a href="#convention">Off-by-one: pick one convention</a>
+    <span class="lvl">Level 2 · Build it yourself</span>
+    <a href="#build">1D prefix sum class</a>
+    <a href="#lab">Live prefix sum</a>
+    <a href="#twod">2D prefix sums</a>
+    <a href="#diff">Difference arrays</a>
+    <a href="#kinds">Prefix of anything</a>
+    <span class="lvl">Level 3 · Use it</span>
+    <a href="#count-k">Prefix sum + hash map</a>
+    <a href="#map-variants">Same trick, other questions</a>
+    <a href="#pivot">Left vs right sums</a>
+    <a href="#products">Prefix products</a>
+    <a href="#prefmax">Prefix max / min</a>
+    <a href="#weighted">Prefix + binary search</a>
+    <span class="lvl">Level 4 · Advanced</span>
+    <a href="#fenwick">When the array changes</a>
+    <a href="#gotchas">Gotchas</a>
+    <span class="lvl">Apply it</span>
+    <a href="#spot">How to spot it</a>
+    <a href="#complexity">Complexity cheat sheet</a>
+    <a href="#practice">Practice ladder</a>
+    <a href="#quiz">Self-check</a>
+    <a href="#keys">Key points</a>
+  </nav>
+
+  <main>
+    <section id="why">
+      <div class="sec-head"><span class="eyebrow">Start here</span><h2>Why it matters</h2></div>
+      <p>Lots of problems ask about the <b>sum of a range</b>: "what's the total of elements 2 to 5?", "how many subarrays add up to k?", "which index splits the array into two equal halves?". Adding the range up each time costs O(n) per question. A prefix sum array answers each one in O(1).</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Answer q range-sum queries on n numbers</th><th>Cost</th><th>n = q = 100,000</th></tr></thead>
+        <tbody>
+          <tr><td>Loop over the range for each query</td><td class="t">O(n · q)</td><td>≈ 10,000,000,000 steps. Time Limit Exceeded</td></tr>
+          <tr><td>Build a prefix sum once, then subtract</td><td class="t">O(n + q)</td><td>≈ 200,000 steps</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>NeetCode 150 uses the idea directly in Product of Array Except Self and Trapping Rain Water, and the prefix-sum-plus-hash-map trick shows up across interview sets (Subarray Sum Equals K is one of the most asked Mediums).</li>
+        <li>It is small: one loop to build, one line to query. Most of the skill is getting the indexes right, which these notes drill.</li>
+      </ul>
+    </section>
+
+    <!-- ================= LEVEL 1: THE IDEA ================= -->
+    <section id="idea">
+      <div class="sec-head"><span class="badge b1">Level 1 · The idea</span><h2>Running totals</h2></div>
+      <p>Think of a bank statement. Each line shows the transaction <i>and the balance after it</i>. To find how much you spent between March and June, you don't add every transaction: you take the June balance minus the February balance. The balance column is a prefix sum.</p>
+      <p>For an array <code>nums</code>, the prefix sum array <code>pre</code> holds the running total. We use the version with an extra 0 at the front:</p>
+      <div class="note"><b>Definition</b><code>pre[i]</code> = the sum of the first <code>i</code> numbers = <code>nums[0] + nums[1] + … + nums[i-1]</code>. So <code>pre[0] = 0</code> (the sum of nothing), and <code>pre</code> has <b>n + 1</b> entries.</div>
+      <div class="mem" role="img" aria-label="nums is 2, 4, 1, 3, 5. pre is 0, 2, 6, 7, 10, 15. Each pre value sits below the last number it includes.">
+        <div class="arr" style="--n:6">
+          <span class="lbl">nums</span>
+          <span class="pc blank">—</span>
+          <span class="pc">2<small>[0]</small></span><span class="pc">4<small>[1]</small></span><span class="pc">1<small>[2]</small></span><span class="pc">3<small>[3]</small></span><span class="pc">5<small>[4]</small></span>
+          <span class="lbl">pre</span>
+          <span class="pc">0<small>[0]</small></span><span class="pc">2<small>[1]</small></span><span class="pc">6<small>[2]</small></span><span class="pc">7<small>[3]</small></span><span class="pc">10<small>[4]</small></span><span class="pc">15<small>[5]</small></span>
+        </div>
+        <p class="cap">Read each column top to bottom: <code>pre[j]</code> is the total of every <code>nums</code> value from the left edge up to the number just above it. <code>pre[3] = 2 + 4 + 1 = 7</code>.</p>
+      </div>
+      <h3>Building it: each total uses the previous one</h3>
+      <p>You never re-add from the start. The next total is the previous total plus one number:</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Step</th><th>Rule: pre[i+1] = pre[i] + nums[i]</th><th>pre so far</th></tr></thead>
+        <tbody>
+          <tr><td>start</td><td class="t">pre[0] = 0</td><td class="t">0</td></tr>
+          <tr><td>i = 0</td><td class="t">pre[1] = 0 + 2 = 2</td><td class="t">0 2</td></tr>
+          <tr><td>i = 1</td><td class="t">pre[2] = 2 + 4 = 6</td><td class="t">0 2 6</td></tr>
+          <tr><td>i = 2</td><td class="t">pre[3] = 6 + 1 = 7</td><td class="t">0 2 6 7</td></tr>
+          <tr><td>i = 3</td><td class="t">pre[4] = 7 + 3 = 10</td><td class="t">0 2 6 7 10</td></tr>
+          <tr><td>i = 4</td><td class="t">pre[5] = 10 + 5 = 15</td><td class="t">0 2 6 7 10 15</td></tr>
+        </tbody>
+      </table></div>
+      <p>One pass, O(n) time, O(n) extra space.</p>
+    </section>
+
+    <section id="formula">
+      <div class="sec-head"><h2>The range sum formula</h2></div>
+      <div class="note ok"><b>The one line to remember</b><code>sum of nums[l..r] (both ends included) = pre[r + 1] − pre[l]</code></div>
+      <p><b>Why it works:</b> <code>pre[r + 1]</code> is everything from index 0 to r. <code>pre[l]</code> is everything from 0 to l − 1. Take the second away from the first and only l..r is left.</p>
+      <div class="mem" role="img" aria-label="Sum of nums from index 1 to 3: pre[4] which is 10, minus pre[1] which is 2, equals 8.">
+        <div class="arr" style="--n:6">
+          <span class="lbl">nums</span>
+          <span class="pc blank">—</span>
+          <span class="pc">2<small>[0]</small></span><span class="pc in">4<small>[1]</small></span><span class="pc in">1<small>[2]</small></span><span class="pc in">3<small>[3]</small></span><span class="pc">5<small>[4]</small></span>
+          <span class="lbl">pre</span>
+          <span class="pc">0<small>[0]</small></span><span class="pc minus">2<small>[1]</small></span><span class="pc">6<small>[2]</small></span><span class="pc">7<small>[3]</small></span><span class="pc plus">10<small>[4]</small></span><span class="pc">15<small>[5]</small></span>
+        </div>
+        <div class="legend"><span><i style="background:color-mix(in srgb, var(--accent) 30%, transparent)"></i>the range l = 1 … r = 3</span><span><i style="background:var(--ok)"></i>pre[r+1]: everything up to r</span><span><i style="background:var(--warn)"></i>pre[l]: everything before l</span></div>
+        <p class="cap">4 + 1 + 3 = <b>8</b>, and pre[4] − pre[1] = 10 − 2 = <b>8</b>.</p>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Range</th><th>Add it up</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr><td class="t">[1..3]</td><td class="t">4 + 1 + 3 = 8</td><td class="t">pre[4] − pre[1] = 10 − 2 = 8</td></tr>
+          <tr><td class="t">[0..4] (whole array)</td><td class="t">15</td><td class="t">pre[5] − pre[0] = 15 − 0 = 15</td></tr>
+          <tr><td class="t">[2..2] (one element)</td><td class="t">1</td><td class="t">pre[3] − pre[2] = 7 − 6 = 1</td></tr>
+          <tr><td class="t">[0..1] (starts at 0)</td><td class="t">2 + 4 = 6</td><td class="t">pre[2] − pre[0] = 6 − 0 = 6</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note tip"><b>Works with negatives too</b>Subtraction doesn't care about signs. Prefix sums are correct for any integers; only some of the <i>tricks</i> built on top (like binary search on <code>pre</code>) need positive numbers.</div>
+    </section>
+
+    <section id="convention">
+      <div class="sec-head"><h2>Off-by-one: pick one convention and stick to it</h2><p class="lede">Almost every prefix sum bug is an index that's off by one. There are two common ways to define the array; this page always uses the first.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th></th><th>A. With a leading 0 (recommended)</th><th>B. Same length as nums</th></tr></thead>
+        <tbody>
+          <tr><td>Definition</td><td><code>pre[i]</code> = sum of the first i numbers</td><td><code>P[i]</code> = sum of <code>nums[0..i]</code></td></tr>
+          <tr><td>Size</td><td>n + 1</td><td>n</td></tr>
+          <tr><td>For 2, 4, 1, 3, 5</td><td class="t">0 2 6 7 10 15</td><td class="t">2 6 7 10 15</td></tr>
+          <tr><td>Sum of [l..r]</td><td class="t">pre[r+1] − pre[l]</td><td class="t">P[r] − (l &gt; 0 ? P[l−1] : 0)</td></tr>
+          <tr><td>Special cases</td><td>None</td><td><code>l = 0</code> needs its own branch</td></tr>
+        </tbody>
+      </table></div>
+      <p>The leading 0 means "the sum before anything", and it's what lets ranges that start at index 0 use the same formula. You'll see the same 0 again as <code>seen[0] = 1</code> in the <a href="#count-k">hash map trick</a>.</p>
+    </section>
+
+    <!-- ================= LEVEL 2: BUILD IT ================= -->
+    <section id="build">
+      <div class="sec-head"><span class="badge b2">Level 2 · Build it yourself</span><h2>A 1D prefix sum class</h2><p class="lede">This is LeetCode <a href="https://leetcode.com/problems/range-sum-query-immutable/" target="_blank" rel="noopener">303. Range Sum Query – Immutable</a>: build once, then answer many <code>sumRange(left, right)</code> calls.</p></div>
+<pre><code>class NumArray {
+private:
+    vector&lt;long long&gt; pre;              // pre[i] = sum of the first i numbers
+
+public:
+    NumArray(vector&lt;int&gt;&amp; nums) : pre(nums.size() + 1, 0) {
+        for (int i = 0; i &lt; (int)nums.size(); i++)
+            pre[i + 1] = pre[i] + nums[i];  // previous total + one more number
+    }
+
+    int sumRange(int left, int right) {     // both ends included
+        return pre[right + 1] - pre[left];
+    }
+};
+
+// vector&lt;int&gt; nums = {2, 4, 1, 3, 5};
+// NumArray na(nums);
+// na.sumRange(1, 3);   // 8
+// na.sumRange(0, 4);   // 15</code></pre>
+      <div class="note warn"><b>Use long long for the totals</b>Each number can be up to 10<sup>9</sup> and there can be 10<sup>5</sup> of them, so a total can reach 10<sup>14</sup>. An <code>int</code> stops at about 2.1 × 10<sup>9</sup>. Even when the final answer fits in an int, a running total in the middle may not.</div>
+      <h3>The same thing with the STL</h3>
+<pre><code>#include &lt;numeric&gt;
+
+vector&lt;int&gt; nums = {2, 4, 1, 3, 5};
+
+// Running sum in place (LeetCode 1480): nums becomes {2, 6, 7, 10, 15}
+partial_sum(nums.begin(), nums.end(), nums.begin());
+
+// Leading-0 version written into a separate vector
+vector&lt;int&gt; a = {2, 4, 1, 3, 5};
+vector&lt;long long&gt; pre(a.size() + 1, 0);
+partial_sum(a.begin(), a.end(), pre.begin() + 1);    // pre = {0, 2, 6, 7, 10, 15}
+
+// Just the total of everything
+long long total = accumulate(a.begin(), a.end(), 0LL);   // 15. 0LL, not 0!</code></pre>
+      <div class="note warn"><b>partial_sum adds in the input's type</b>With a <code>vector&lt;int&gt;</code> input, <code>partial_sum</code> keeps its running total in an <code>int</code>, even if you write into <code>long long</code>. If totals can overflow, write the plain loop from <code>NumArray</code> instead.</div>
+      <h3>You often don't need the array at all</h3>
+      <p>If you only walk left to right once, a single running variable is enough. That's what the patterns in Level 3 do:</p>
+<pre><code>long long sum = 0;                  // = pre[i + 1] after processing nums[i]
+for (int x : nums) {
+    sum += x;
+    // use sum here: it's the total of everything up to and including x
+}</code></pre>
+    </section>
+
+    <section id="lab">
+      <div class="sec-head"><h2>Try it: a live prefix sum</h2><p class="lede">Type your own numbers (up to 12, negatives allowed), build the prefix array one step at a time, then drag <b>l</b> and <b>r</b> to watch the formula pick its two cells.</p></div>
+      <div class="lab">
+        <div class="ctrl">
+          <label>nums <input type="text" id="pxIn" value="3, -1, 4, 1, 5, 9, 2, 6" autocomplete="off" spellcheck="false"></label>
+          <button class="btn" type="button" id="pxUse">Use these numbers</button>
+        </div>
+        <div class="ctrl">
+          <button class="btn pri" type="button" id="pxStep">Next build step</button>
+          <button class="btn" type="button" id="pxAll">Build all</button>
+          <button class="btn" type="button" id="pxReset">Restart build</button>
+        </div>
+        <div class="ctrl">
+          <label>l <input type="range" id="pxL" min="0" max="7" value="2"><output id="pxLo">2</output></label>
+          <label>r <input type="range" id="pxR" min="0" max="7" value="5"><output id="pxRo">5</output></label>
+        </div>
+        <div class="mem" style="padding:12px"><div class="arr" id="pxGrid" aria-label="nums and prefix arrays"></div></div>
+        <div class="log" id="pxLog" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="twod">
+      <div class="sec-head"><h2>2D prefix sums (rectangle sums)</h2><p class="lede">LeetCode <a href="https://leetcode.com/problems/range-sum-query-2d-immutable/" target="_blank" rel="noopener">304. Range Sum Query 2D – Immutable</a>. Same idea, one dimension up: any rectangle's sum in O(1).</p></div>
+      <div class="note"><b>Definition</b><code>P[i][j]</code> = the sum of the top-left rectangle made of rows <code>0..i-1</code> and columns <code>0..j-1</code>. Row 0 and column 0 of <code>P</code> are all zeros (the leading-0 idea again).</div>
+      <h3>Building: add two rectangles, subtract the overlap</h3>
+      <p><code>P[i+1][j+1] = g[i][j] + P[i][j+1] + P[i+1][j] − P[i][j]</code></p>
+      <p>In words: this cell, plus the rectangle above it, plus the rectangle to its left. The top-left corner was in both of those, so it got added twice; subtract it once.</p>
+      <h3>Querying: one big rectangle, minus two strips, plus the corner back</h3>
+      <p>Sum of rows <code>r1..r2</code>, columns <code>c1..c2</code>:</p>
+      <p><code>P[r2+1][c2+1] − P[r1][c2+1] − P[r2+1][c1] + P[r1][c1]</code></p>
+      <div class="grids">
+        <div class="mem">
+          <p class="cap"><b>Grid g</b>. Query: rows 1..2, cols 1..2 → 5 + 6 + 8 + 9 = <b>28</b></p>
+          <div class="g2" style="--c:4" role="img" aria-label="Grid 1 2 3, 4 5 6, 7 8 9 with the bottom-right 2 by 2 block highlighted.">
+            <span></span><span class="hd">c0</span><span class="hd">c1</span><span class="hd">c2</span>
+            <span class="hd">r0</span><span class="pc">1</span><span class="pc">2</span><span class="pc">3</span>
+            <span class="hd">r1</span><span class="pc">4</span><span class="pc in">5</span><span class="pc in">6</span>
+            <span class="hd">r2</span><span class="pc">7</span><span class="pc in">8</span><span class="pc in">9</span>
+          </div>
+        </div>
+        <div class="mem">
+          <p class="cap"><b>Prefix grid P</b> (one extra row and column of zeros)</p>
+          <div class="g2" style="--c:5" role="img" aria-label="P is 0 0 0 0, 0 1 3 6, 0 5 12 21, 0 12 27 45. Highlighted: P[3][3]=45 plus, P[1][3]=6 minus, P[3][1]=12 minus, P[1][1]=1 plus.">
+            <span></span><span class="hd">0</span><span class="hd">1</span><span class="hd">2</span><span class="hd">3</span>
+            <span class="hd">0</span><span class="pc">0</span><span class="pc">0</span><span class="pc">0</span><span class="pc">0</span>
+            <span class="hd">1</span><span class="pc">0</span><span class="pc plus">1</span><span class="pc">3</span><span class="pc minus">6</span>
+            <span class="hd">2</span><span class="pc">0</span><span class="pc">5</span><span class="pc">12</span><span class="pc">21</span>
+            <span class="hd">3</span><span class="pc">0</span><span class="pc minus">12</span><span class="pc">27</span><span class="pc plus">45</span>
+          </div>
+          <p class="cap">45 − 6 − 12 + 1 = <b>28</b> ✓</p>
+        </div>
+      </div>
+      <p>Check one build step: <code>P[2][2] = g[1][1] + P[1][2] + P[2][1] − P[1][1] = 5 + 3 + 5 − 1 = 12</code>, which is 1 + 2 + 4 + 5. ✓</p>
+<pre><code>class NumMatrix {
+private:
+    vector&lt;vector&lt;long long&gt;&gt; P;    // P[i][j] = sum of rows 0..i-1, cols 0..j-1
+
+public:
+    NumMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; g) {
+        int m = g.size(), n = g[0].size();
+        P.assign(m + 1, vector&lt;long long&gt;(n + 1, 0));
+        for (int i = 0; i &lt; m; i++)
+            for (int j = 0; j &lt; n; j++)
+                P[i + 1][j + 1] = g[i][j] + P[i][j + 1] + P[i + 1][j] - P[i][j];
+    }
+
+    int sumRegion(int r1, int c1, int r2, int c2) {
+        return P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1];
+    }
+};</code></pre>
+      <div class="note tip"><b>Can't remember the signs?</b>Draw the four corners. The bottom-right one is the big rectangle (+). The two that cut off a strip above and a strip to the left are (−). The top-left corner was cut off twice, so it comes back (+). Pattern: <b>+ − − +</b>.</div>
+    </section>
+
+    <section id="diff">
+      <div class="sec-head"><h2>Difference arrays: the reverse trick</h2><p class="lede">Prefix sums make range <i>queries</i> cheap. Difference arrays make range <i>updates</i> cheap: "add 10 to every element from l to r", many times, then read the final array once.</p></div>
+      <p>Instead of adding to every element in the range (O(length)), write just two marks: <b>+val at l</b> ("start adding here") and <b>−val at r + 1</b> ("stop adding here"). At the end, one prefix sum pass over the marks spreads each update across its range.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>n = 5, all zeros</th><th>diff (size n + 1)</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>start</td><td class="t">[0, 0, 0, 0, 0, 0]</td><td></td></tr>
+          <tr><td>add 10 to [1..3]</td><td class="t">[0, 10, 0, 0, −10, 0]</td><td>+10 at 1, −10 at 4</td></tr>
+          <tr><td>add 5 to [2..4]</td><td class="t">[0, 10, 5, 0, −10, −5]</td><td>+5 at 2, −5 at 5 (the extra slot)</td></tr>
+          <tr><td>running sum of diff[0..4]</td><td class="t">[0, 10, 15, 15, 5]</td><td>The final array</td></tr>
+        </tbody>
+      </table></div>
+      <p>Check: index 2 is in both ranges → 10 + 5 = 15 ✓. Index 4 is only in the second → 5 ✓.</p>
+<pre><code>// updates[i] = {l, r, val}: add val to every element in [l, r] (0-based)
+vector&lt;long long&gt; applyUpdates(int n, vector&lt;vector&lt;int&gt;&gt;&amp; updates) {
+    vector&lt;long long&gt; diff(n + 1, 0);    // +1 so r + 1 is always a valid index
+    for (auto&amp; u : updates) {
+        diff[u[0]] += u[2];              // start adding at l
+        diff[u[1] + 1] -= u[2];          // stop adding after r
+    }
+    vector&lt;long long&gt; result(n);
+    long long run = 0;
+    for (int i = 0; i &lt; n; i++) {
+        run += diff[i];                  // prefix sum of the marks
+        result[i] = run;
+    }
+    return result;
+}</code></pre>
+      <p>k updates on n elements: O(k + n) instead of O(k · n). Used in Corporate Flight Bookings, Car Pooling, and "how many intervals cover each point" questions (a sweep line).</p>
+      <div class="note"><b>Why they're opposites</b>The difference array is <code>diff[i] = a[i] − a[i−1]</code>, and the prefix sum of <code>diff</code> gives back <code>a</code>. Prefix sum and difference undo each other, like multiply and divide.</div>
+    </section>
+
+    <section id="kinds">
+      <div class="sec-head"><h2>Prefix of anything: sums, counts, products, max, XOR</h2><p class="lede">"Running total" works with more than addition. The question is whether you can <i>undo</i> it to get a middle range.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Prefix of</th><th>Build step</th><th>Range [l..r] in O(1)?</th><th>Used in</th></tr></thead>
+        <tbody>
+          <tr><td>Sum</td><td class="t">pre[i+1] = pre[i] + a[i]</td><td>Yes: subtract</td><td>Range sums, subarray sum = k</td></tr>
+          <tr><td>Count of something</td><td class="t">cnt[i+1] = cnt[i] + (a[i] is X)</td><td>Yes: subtract</td><td>"How many vowels / 1s / evens in [l..r]?"</td></tr>
+          <tr><td>XOR</td><td class="t">px[i+1] = px[i] ^ a[i]</td><td>Yes: <code>px[r+1] ^ px[l]</code> (XOR undoes itself)</td><td>XOR Queries of a Subarray</td></tr>
+          <tr><td>Product</td><td class="t">pp[i+1] = pp[i] * a[i]</td><td>Only by dividing, which breaks on 0. Avoid</td><td>Product of Array Except Self (prefix only)</td></tr>
+          <tr><td>Max / min</td><td class="t">mx[i+1] = max(mx[i], a[i])</td><td><b>No.</b> Only prefixes [0..r] (max can't be "subtracted")</td><td>Trapping Rain Water, Best Time to Buy and Sell Stock</td></tr>
+        </tbody>
+      </table></div>
+<pre><code>// Count of vowels in s[l..r], answered in O(1) for each query
+int n = s.size();
+vector&lt;int&gt; vow(n + 1, 0);
+auto isVowel = [](char c) { return string("aeiou").find(c) != string::npos; };
+for (int i = 0; i &lt; n; i++) vow[i + 1] = vow[i] + (isVowel(s[i]) ? 1 : 0);
+int vowelsIn = vow[r + 1] - vow[l];
+
+// Suffix sums: the same thing from the right. suf[i] = a[i] + a[i+1] + ... + a[n-1]
+vector&lt;long long&gt; suf(n + 1, 0);           // suf[n] = 0, the sum of nothing
+for (int i = n - 1; i &gt;= 0; i--) suf[i] = suf[i + 1] + a[i];</code></pre>
+    </section>
+
+    <!-- ================= LEVEL 3: USE IT ================= -->
+    <section id="count-k">
+      <div class="sec-head"><span class="badge b3">Level 3 · Use it</span><h2>Prefix sum + hash map: count subarrays that sum to k</h2><p class="lede">LeetCode <a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">560. Subarray Sum Equals K</a>. The most important prefix-sum pattern for interviews.</p></div>
+      <p><b>The question:</b> how many contiguous subarrays add up to exactly k? Brute force tries every start and end: O(n²).</p>
+      <p><b>The trick:</b> a subarray from <code>i</code> to <code>j</code> has sum <code>pre[j+1] − pre[i]</code>. We want that to equal k, so <code>pre[i] = pre[j+1] − k</code>. Walk left to right keeping the running sum. At each position ask: <i>"how many earlier running sums equal (current sum − k)?"</i> Each one is the start of a subarray that ends here and sums to k. Keep those earlier sums in a hash map: running sum → how many times seen.</p>
+<pre><code>int subarraySum(vector&lt;int&gt;&amp; nums, int k) {
+    unordered_map&lt;long long, int&gt; seen;   // running sum -&gt; how many times we've had it
+    seen[0] = 1;                          // the empty prefix: lets a subarray start at index 0
+    long long sum = 0;
+    int count = 0;
+    for (int x : nums) {
+        sum += x;                         // total of everything up to and including x
+        auto it = seen.find(sum - k);     // earlier totals that leave exactly k
+        if (it != seen.end()) count += it-&gt;second;
+        seen[sum]++;                      // record AFTER checking
+    }
+    return count;
+}</code></pre>
+      <h3>Trace: nums = [1, 2, 1, −1, 3], k = 3</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>x</th><th>sum</th><th>sum − k</th><th>seen before this step</th><th>count</th><th>Subarrays found</th></tr></thead>
+        <tbody>
+          <tr><td class="t">1</td><td class="t">1</td><td class="t">−2</td><td class="t">{0:1}</td><td class="t">0</td><td>none</td></tr>
+          <tr><td class="t">2</td><td class="t">3</td><td class="t">0</td><td class="t">{0:1, 1:1}</td><td class="t">1</td><td>[1, 2]</td></tr>
+          <tr><td class="t">1</td><td class="t">4</td><td class="t">1</td><td class="t">{0:1, 1:1, 3:1}</td><td class="t">2</td><td>[2, 1]</td></tr>
+          <tr><td class="t">−1</td><td class="t">3</td><td class="t">0</td><td class="t">{0:1, 1:1, 3:1, 4:1}</td><td class="t">3</td><td>[1, 2, 1, −1]</td></tr>
+          <tr><td class="t">3</td><td class="t">6</td><td class="t">3</td><td class="t">{0:1, 1:1, 3:2, 4:1}</td><td class="t">5</td><td>[1, −1, 3] and [3]: sum 3 was seen twice</td></tr>
+        </tbody>
+      </table></div>
+      <p>Answer: <b>5</b>, in O(n) time and O(n) space.</p>
+      <div class="note warn"><b>Why not a sliding window?</b>A sliding window assumes that making the window bigger makes the sum bigger. With negative numbers that's false (adding −1 shrinks the sum), so you can't know whether to grow or shrink. Prefix sum + hash map works with any signs. If all numbers are positive, a sliding window is fine and uses O(1) space.</div>
+      <div class="note"><b>The two lines people get wrong</b><code>seen[0] = 1</code>: without it, a subarray that starts at index 0 (like [1, 2] above) is never counted. <b>Check before you record</b>: if you did <code>seen[sum]++</code> first, then with k = 0 every position would match itself and count an empty subarray.</div>
+    </section>
+
+    <section id="map-variants">
+      <div class="sec-head"><h2>Same trick, other questions</h2><p class="lede">Change what you store in the map, or change what "sum" means, and the same loop solves a family of problems.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Question</th><th>Map stores</th><th>Seed</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>How many subarrays sum to k?</td><td>sum → count</td><td class="t">seen[0] = 1</td><td>—</td></tr>
+          <tr><td>Longest subarray that sums to k?</td><td>sum → <b>first</b> index</td><td class="t">first[0] = −1</td><td>Length = i − first[sum − k]. Never overwrite a first index</td></tr>
+          <tr><td>Longest with equal 0s and 1s?</td><td>sum → first index</td><td class="t">first[0] = −1</td><td>Count 0 as −1, then look for sum 0</td></tr>
+          <tr><td>How many subarrays divisible by k?</td><td>remainder → count</td><td class="t">cnt[0] = 1</td><td>Use <code>sum % k</code> instead of sum</td></tr>
+          <tr><td>Any subarray of length ≥ 2 that's a multiple of k?</td><td>remainder → first index</td><td class="t">first[0] = −1</td><td>Check <code>i − first ≥ 2</code></td></tr>
+        </tbody>
+      </table></div>
+      <h3>Contiguous Array: equal number of 0s and 1s</h3>
+<pre><code>int findMaxLength(vector&lt;int&gt;&amp; nums) {
+    unordered_map&lt;int, int&gt; first;           // running sum -&gt; first index where it appeared
+    first[0] = -1;                           // sum 0 "happens" just before index 0
+    int sum = 0, best = 0;
+    for (int i = 0; i &lt; (int)nums.size(); i++) {
+        sum += (nums[i] == 1) ? 1 : -1;      // a 0 counts as -1
+        auto it = first.find(sum);
+        if (it != first.end()) best = max(best, i - it-&gt;second);   // same sum: equal 0s and 1s between
+        else first[sum] = i;                 // keep only the FIRST index, for the longest length
+    }
+    return best;
+}</code></pre>
+      <h3>Subarray Sums Divisible by K</h3>
+      <p>Two running sums with the <b>same remainder</b> mod k differ by a multiple of k, so the subarray between them is divisible by k.</p>
+<pre><code>int subarraysDivByK(vector&lt;int&gt;&amp; nums, int k) {
+    vector&lt;int&gt; cnt(k, 0);                   // remainder -&gt; how many running sums had it
+    cnt[0] = 1;
+    int rem = 0, ans = 0;
+    for (int x : nums) {
+        rem = ((rem + x) % k + k) % k;       // C++ % can be negative: -7 % 5 == -2. Fix with + k
+        ans += cnt[rem];
+        cnt[rem]++;
+    }
+    return ans;
+}</code></pre>
+      <h3>Continuous Subarray Sum (length ≥ 2, multiple of k)</h3>
+<pre><code>bool checkSubarraySum(vector&lt;int&gt;&amp; nums, int k) {
+    unordered_map&lt;int, int&gt; first;           // remainder -&gt; first index
+    first[0] = -1;
+    long long rem = 0;
+    for (int i = 0; i &lt; (int)nums.size(); i++) {
+        rem = (rem + nums[i]) % k;           // nums are never negative in this problem
+        auto it = first.find(rem);
+        if (it == first.end()) first[rem] = i;
+        else if (i - it-&gt;second &gt;= 2) return true;
+    }
+    return false;
+}</code></pre>
+    </section>
+
+    <section id="pivot">
+      <div class="sec-head"><h2>Left sum vs right sum</h2><p class="lede">LeetCode <a href="https://leetcode.com/problems/find-pivot-index/" target="_blank" rel="noopener">724. Find Pivot Index</a>: the index where everything on the left adds up to everything on the right.</p></div>
+      <p>You don't need two arrays. Compute the total once; then the right side is just <code>total − left − nums[i]</code>.</p>
+<pre><code>int pivotIndex(vector&lt;int&gt;&amp; nums) {
+    long long total = accumulate(nums.begin(), nums.end(), 0LL);
+    long long left = 0;                          // sum of everything before i
+    for (int i = 0; i &lt; (int)nums.size(); i++) {
+        long long right = total - left - nums[i];   // sum of everything after i
+        if (left == right) return i;
+        left += nums[i];
+    }
+    return -1;
+}</code></pre>
+      <p>Example: <code>[1, 7, 3, 6, 5, 6]</code>, total 28. At i = 3: left = 1 + 7 + 3 = 11, right = 28 − 11 − 6 = 11 → answer <b>3</b>.</p>
+    </section>
+
+    <section id="products">
+      <div class="sec-head"><h2>Prefix and suffix products</h2><p class="lede">NeetCode 150: <a href="https://leetcode.com/problems/product-of-array-except-self/" target="_blank" rel="noopener">238. Product of Array Except Self</a>, with no division allowed.</p></div>
+      <p>The answer at i is (product of everything left of i) × (product of everything right of i). Build both as running products.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>i</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead>
+        <tbody>
+          <tr><td>nums</td><td class="t">1</td><td class="t">2</td><td class="t">3</td><td class="t">4</td></tr>
+          <tr><td>product to the left</td><td class="t">1</td><td class="t">1</td><td class="t">2</td><td class="t">6</td></tr>
+          <tr><td>product to the right</td><td class="t">24</td><td class="t">12</td><td class="t">4</td><td class="t">1</td></tr>
+          <tr><td><b>answer</b> = left × right</td><td class="t">24</td><td class="t">12</td><td class="t">8</td><td class="t">6</td></tr>
+        </tbody>
+      </table></div>
+<pre><code>vector&lt;int&gt; productExceptSelf(vector&lt;int&gt;&amp; nums) {
+    int n = nums.size();
+    vector&lt;int&gt; res(n, 1);
+    int prefix = 1;                              // product of nums[0..i-1]
+    for (int i = 0; i &lt; n; i++) { res[i] = prefix; prefix *= nums[i]; }
+    int suffix = 1;                              // product of nums[i+1..n-1]
+    for (int i = n - 1; i &gt;= 0; i--) { res[i] *= suffix; suffix *= nums[i]; }
+    return res;                                  // O(n) time, O(1) extra space
+}</code></pre>
+      <p>Note the order inside each loop: <b>use</b> the running product first, <b>then</b> include <code>nums[i]</code>. That's what makes it "everything except i".</p>
+    </section>
+
+    <section id="prefmax">
+      <div class="sec-head"><h2>Prefix max and min</h2><p class="lede">"The best value so far" is a running max or min. It can't answer arbitrary ranges, but it's exactly what these NeetCode 150 problems need.</p></div>
+      <h3>Best Time to Buy and Sell Stock: running minimum</h3>
+<pre><code>int maxProfit(vector&lt;int&gt;&amp; prices) {
+    int minSoFar = INT_MAX, best = 0;            // INT_MAX is in &lt;climits&gt;
+    for (int p : prices) {
+        minSoFar = min(minSoFar, p);             // cheapest day to buy, up to today
+        best = max(best, p - minSoFar);          // sell today
+    }
+    return best;
+}</code></pre>
+      <h3>Trapping Rain Water: prefix max and suffix max</h3>
+      <p>Water above bar i = min(tallest bar to its left, tallest bar to its right) − its own height. Both "tallest so far" arrays are running maxes, one from each side.</p>
+<pre><code>int trap(vector&lt;int&gt;&amp; h) {
+    int n = h.size();
+    vector&lt;int&gt; leftMax(n), rightMax(n);
+    for (int i = 0; i &lt; n; i++)
+        leftMax[i] = max(h[i], i &gt; 0 ? leftMax[i - 1] : 0);
+    for (int i = n - 1; i &gt;= 0; i--)
+        rightMax[i] = max(h[i], i &lt; n - 1 ? rightMax[i + 1] : 0);
+    int water = 0;
+    for (int i = 0; i &lt; n; i++)
+        water += min(leftMax[i], rightMax[i]) - h[i];
+    return water;
+}
+// h = {0,1,0,2,1,0,1,3,2,1,2,1}: at i = 5, leftMax 2, rightMax 3, h 0 -&gt; 2 units. Total 6</code></pre>
+      <div class="note tip"><b>Follow-up</b>The two-pointer version gets this to O(1) extra space. But the prefix/suffix max version is the easiest to explain first, and it shows where the two-pointer idea comes from.</div>
+    </section>
+
+    <section id="weighted">
+      <div class="sec-head"><h2>Prefix sums + binary search</h2><p class="lede">If every number is positive, the prefix array is <b>strictly increasing</b>, so you can binary search it.</p></div>
+      <p>LeetCode <a href="https://leetcode.com/problems/random-pick-with-weight/" target="_blank" rel="noopener">528. Random Pick with Weight</a>: pick index i with probability <code>w[i] / total</code>. Lay the weights end to end on a number line; each index owns a stretch as long as its weight. Pick a random point and find whose stretch it's in.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>w</th><th>prefix (inclusive)</th><th>Random r in 1..6</th><th>Picked index</th></tr></thead>
+        <tbody>
+          <tr><td class="t">[1, 3, 2]</td><td class="t">[1, 4, 6]</td><td class="t">r = 1</td><td class="t">0 (owns 1)</td></tr>
+          <tr><td></td><td></td><td class="t">r = 2, 3, 4</td><td class="t">1 (owns 2–4)</td></tr>
+          <tr><td></td><td></td><td class="t">r = 5, 6</td><td class="t">2 (owns 5–6)</td></tr>
+        </tbody>
+      </table></div>
+<pre><code>class Solution {
+    vector&lt;int&gt; pre;                             // pre[i] = w[0] + ... + w[i]
+public:
+    Solution(vector&lt;int&gt;&amp; w) {
+        int run = 0;
+        for (int x : w) { run += x; pre.push_back(run); }
+    }
+    int pickIndex() {
+        int r = rand() % pre.back() + 1;         // a point in 1..total
+        // first prefix &gt;= r is the index whose stretch contains r
+        return lower_bound(pre.begin(), pre.end(), r) - pre.begin();
+    }
+};</code></pre>
+      <p>Same idea for "shortest subarray with sum ≥ target" when all numbers are positive: for each end, binary search the prefix array for the latest start that still works (O(n log n)). A sliding window does it in O(n), but this version is a good one to know.</p>
+    </section>
+
+    <!-- ================= LEVEL 4: ADVANCED ================= -->
+    <section id="fenwick">
+      <div class="sec-head"><span class="badge b4">Level 4 · Advanced</span><h2>When the array changes: Fenwick tree</h2><p class="lede">A prefix array is a snapshot. If <code>nums[i]</code> changes, every <code>pre[j]</code> with j &gt; i is now wrong, and fixing them is O(n).</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Approach</th><th>Update one element</th><th>Range sum query</th><th>Use when</th></tr></thead>
+        <tbody>
+          <tr><td>Plain array, loop the range</td><td class="t">O(1)</td><td class="t">O(n)</td><td>Few queries</td></tr>
+          <tr><td>Prefix sum array</td><td class="t">O(n)</td><td class="t">O(1)</td><td>No updates (this page)</td></tr>
+          <tr><td>Fenwick tree (Binary Indexed Tree)</td><td class="t">O(log n)</td><td class="t">O(log n)</td><td>Updates and queries mixed</td></tr>
+          <tr><td>Segment tree</td><td class="t">O(log n)</td><td class="t">O(log n)</td><td>Also range max/min, range updates</td></tr>
+        </tbody>
+      </table></div>
+      <p>A Fenwick tree is a prefix sum that's split into pieces of size 1, 2, 4, 8, …, so an update only touches O(log n) pieces. You don't need to derive it for NeetCode 150, but it's the standard answer to <a href="https://leetcode.com/problems/range-sum-query-mutable/" target="_blank" rel="noopener">307. Range Sum Query – Mutable</a>:</p>
+<pre><code>struct Fenwick {
+    vector&lt;long long&gt; t;                         // 1-based inside
+    Fenwick(int n) : t(n + 1, 0) {}
+
+    void add(int i, long long delta) {           // nums[i] += delta (i is 0-based)
+        for (i++; i &lt; (int)t.size(); i += i &amp; -i) t[i] += delta;
+    }
+    long long prefix(int i) {                    // sum of the first i numbers, like pre[i]
+        long long s = 0;
+        for (; i &gt; 0; i -= i &amp; -i) s += t[i];
+        return s;
+    }
+    long long range(int l, int r) {              // same formula as before!
+        return prefix(r + 1) - prefix(l);
+    }
+};</code></pre>
+      <p><code>i &amp; -i</code> is the lowest set bit of i (for 12 = 1100₂ it's 4). That's what decides the piece sizes.</p>
+    </section>
+
+    <section id="gotchas">
+      <div class="sec-head"><h2>Gotchas that cost people interviews</h2></div>
+      <h3>1. Off-by-one in the formula</h3>
+      <p>With the leading-0 array: <code>pre[r + 1] − pre[l]</code>. Not <code>pre[r] − pre[l]</code> (misses <code>nums[r]</code>), not <code>pre[r + 1] − pre[l − 1]</code> (adds an extra element). Test with a range of one element: <code>sum(i..i)</code> must equal <code>nums[i]</code>.</p>
+      <h3>2. Wrong size</h3>
+      <p><code>vector&lt;long long&gt; pre(n)</code> and then <code>pre[r + 1]</code> with r = n − 1 reads past the end. The leading-0 array needs <b>n + 1</b> slots; a difference array also needs n + 1.</p>
+      <h3>3. Overflow</h3>
+      <p>Running totals grow. Use <code>long long</code> for sums, <code>0LL</code> in <code>accumulate</code>, and <code>long long</code> keys in the hash map.</p>
+      <h3>4. Forgetting the seed</h3>
+      <p><code>seen[0] = 1</code> (counting) or <code>first[0] = −1</code> (longest length). Without it, subarrays starting at index 0 are missed.</p>
+      <h3>5. Negative remainders</h3>
+      <p>In C++, <code>-7 % 5</code> is <code>-2</code>, not 3. Normalise with <code>((x % k) + k) % k</code> before using a remainder as a key or index.</p>
+      <h3>6. Sliding window on negative numbers</h3>
+      <p>Sliding window needs "bigger window = bigger sum". With negatives, use prefix sum + hash map.</p>
+      <h3>7. Prefix max used as a range max</h3>
+      <p><code>mx[r + 1] − mx[l]</code> means nothing. Max and min only work for prefixes (or suffixes). For a true range max you need a sparse table or segment tree.</p>
+      <h3>8. The array changes after you build</h3>
+      <p>Then the prefix array is stale. Rebuild (O(n)) or use a Fenwick tree.</p>
+    </section>
+
+    <!-- ================= APPLY ================= -->
+    <section id="spot">
+      <div class="sec-head"><span class="eyebrow">Apply it</span><h2>How to spot a prefix-sum problem</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>If the problem says…</th><th>Reach for</th></tr></thead>
+        <tbody>
+          <tr><td>"sum of elements between i and j", many queries, array doesn't change</td><td>Prefix sum array</td></tr>
+          <tr><td>"sum of a rectangle / submatrix"</td><td>2D prefix sum</td></tr>
+          <tr><td>"count / longest subarray with sum k" (negatives possible)</td><td>Running sum + hash map</td></tr>
+          <tr><td>"divisible by k", "multiple of k"</td><td>Running sum mod k + hash map (or array of k)</td></tr>
+          <tr><td>"equal number of 0s and 1s" / "balanced"</td><td>Turn one into −1, look for equal running sums</td></tr>
+          <tr><td>"everything except i", "left side vs right side"</td><td>Prefix + suffix (sums, products, max)</td></tr>
+          <tr><td>"add v to every element in [l, r]" many times</td><td>Difference array</td></tr>
+          <tr><td>"pick randomly by weight", "find the bucket for position x"</td><td>Prefix sum + binary search</td></tr>
+          <tr><td>Range sums <i>and</i> point updates mixed</td><td>Fenwick tree / segment tree</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="complexity">
+      <div class="sec-head"><h2>Complexity cheat sheet</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Technique</th><th>Build</th><th>Each query / update</th><th>Extra space</th></tr></thead>
+        <tbody>
+          <tr><td>1D prefix sum</td><td class="t">O(n)</td><td class="t">O(1) query</td><td class="t">O(n)</td></tr>
+          <tr><td>Running sum variable (one pass)</td><td class="t">—</td><td class="t">O(1) per step</td><td class="t">O(1)</td></tr>
+          <tr><td>2D prefix sum</td><td class="t">O(m·n)</td><td class="t">O(1) query</td><td class="t">O(m·n)</td></tr>
+          <tr><td>Difference array</td><td class="t">O(n) final pass</td><td class="t">O(1) range update</td><td class="t">O(n)</td></tr>
+          <tr><td>Prefix sum + hash map</td><td class="t">O(n) total</td><td class="t">O(1) avg per step</td><td class="t">O(n)</td></tr>
+          <tr><td>Prefix + suffix products</td><td class="t">O(n) total</td><td class="t">—</td><td class="t">O(1) besides output</td></tr>
+          <tr><td>Prefix sum + binary search</td><td class="t">O(n)</td><td class="t">O(log n)</td><td class="t">O(n)</td></tr>
+          <tr><td>Fenwick tree</td><td class="t">O(n log n)</td><td class="t">O(log n) both</td><td class="t">O(n)</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="practice">
+      <div class="sec-head"><h2>Practice ladder</h2><p class="lede">Do these in order. The first four build the arrays by hand; the rest use them as a tool. Ticks are saved in this browser. <span class="prog" id="prog"></span></p></div>
+      <ol class="practice" id="practice"></ol>
+    </section>
+
+    <section id="quiz">
+      <div class="sec-head"><h2>Self-check</h2><p class="lede">Answer out loud first, then open the card.</p></div>
+      <details class="q"><summary>What exactly is <code>pre[i]</code>, and what's <code>pre[0]</code>?</summary><div class="a"><p>With the leading-0 convention, <code>pre[i]</code> is the sum of the first i numbers, <code>nums[0..i-1]</code>. <code>pre[0] = 0</code>, the sum of nothing. The array has n + 1 entries.</p></div></details>
+      <details class="q"><summary>Write the formula for the sum of <code>nums[l..r]</code> and explain why it works.</summary><div class="a"><p><code>pre[r + 1] − pre[l]</code>. <code>pre[r + 1]</code> covers 0..r, <code>pre[l]</code> covers 0..l−1. Subtracting removes the part before l, leaving l..r.</p></div></details>
+      <details class="q"><summary>Why add the extra 0 at the front?</summary><div class="a"><p>So a range starting at index 0 uses the same formula: <code>pre[r + 1] − pre[0]</code>. Without it you need a special case for l = 0.</p></div></details>
+      <details class="q"><summary>In Subarray Sum Equals K, why is <code>seen[0] = 1</code> needed?</summary><div class="a"><p>It represents the empty prefix before index 0. When the running sum itself equals k, the subarray starts at index 0, and we need an "earlier sum" of 0 to match <code>sum − k = 0</code>.</p></div></details>
+      <details class="q"><summary>Why can't Subarray Sum Equals K use a sliding window?</summary><div class="a"><p>The array can contain negative numbers, so growing the window can make the sum smaller. There's no rule for when to move the left edge. Prefix sum + hash map doesn't depend on the signs.</p></div></details>
+      <details class="q"><summary>In that same loop, why check the map before recording the current sum?</summary><div class="a"><p>If you record first, the current sum can match itself. With k = 0 that counts an empty subarray at every position.</p></div></details>
+      <details class="q"><summary>What's the 2D query formula, and why is there a <code>+ P[r1][c1]</code>?</summary><div class="a"><p><code>P[r2+1][c2+1] − P[r1][c2+1] − P[r2+1][c1] + P[r1][c1]</code>. The two subtractions both remove the top-left corner rectangle, so it was taken away twice; adding it once puts it back.</p></div></details>
+      <details class="q"><summary>What is a difference array good for?</summary><div class="a"><p>Many "add v to every element in [l, r]" updates. Each update is O(1) (+v at l, −v at r + 1), and one prefix sum pass at the end gives the final array.</p></div></details>
+      <details class="q"><summary>Why can't a prefix max answer "max of nums[l..r]"?</summary><div class="a"><p>You can't undo a max. Knowing the max of 0..r and the max of 0..l−1 doesn't tell you the max of l..r, because the biggest value might be before l. Sums and XOR can be undone, max and min can't.</p></div></details>
+      <details class="q"><summary>Why <code>((x % k) + k) % k</code> instead of <code>x % k</code>?</summary><div class="a"><p>In C++ the remainder takes the sign of x, so a negative running sum gives a negative remainder, which can't be an array index and won't match the same remainder written as positive. Adding k and taking % again puts it in 0..k−1.</p></div></details>
+      <details class="q"><summary>The array gets updates between queries. What do you use?</summary><div class="a"><p>A Fenwick tree (or segment tree): O(log n) per update and per query. A plain prefix array would need O(n) to fix after each update.</p></div></details>
+    </section>
+
+    <section id="keys">
+      <div class="keys">
+        <span class="eyebrow">Key points to remember</span>
+        <ul>
+          <li><code>pre[i]</code> = sum of the first i numbers, <code>pre[0] = 0</code>, size n + 1. Build with <code>pre[i+1] = pre[i] + nums[i]</code>.</li>
+          <li>Sum of <code>[l..r]</code> = <code>pre[r + 1] − pre[l]</code>. O(n) to build, O(1) per query. Use <code>long long</code>.</li>
+          <li>2D: build with "+ above + left − corner", query with <b>+ − − +</b>.</li>
+          <li>Difference array: +v at l, −v at r + 1, then one prefix pass. Cheap range updates.</li>
+          <li>Running sum + hash map counts or finds subarrays with sum k, works with negatives. Seed with <code>seen[0] = 1</code> or <code>first[0] = −1</code>, check before recording.</li>
+          <li>Prefix products, prefix max/min and suffix versions solve "everything except i" and "best so far" problems.</li>
+          <li>Positive numbers → prefix array is sorted → binary search. Array changes → Fenwick tree.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <a href="../index.html#prereqs">← Back to the handbook</a>
+  <span>That's the last prerequisite. Next: start NeetCode 150 Arrays &amp; Hashing in C++.</span>
+</footer>
+
+<script>
+(function(){
+/* ---------- C++ syntax highlighting ---------- */
+const KW = new Set(("auto bool break case catch char class const constexpr continue default delete do double else enum explicit false float for if inline int long namespace new nullptr operator private protected public return short signed sizeof static struct switch template this throw true try typedef typename unsigned using virtual void while").split(" "));
+const TY = new Set(("vector string pair unordered_map unordered_set map set list deque stack queue priority_queue size_t std cout cin endl greater less NumArray NumMatrix Fenwick Solution").split(" "));
+const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|(#\s*\w+(?:[ \t]*<[^>\n]*>)?)|(\b(?:0x[0-9a-fA-F]+|\d[\d']*(?:\.\d+)?)(?:LL|ll|ULL|u|U)?\b)|([A-Za-z_]\w*)/g;
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+document.querySelectorAll("pre > code").forEach(code => {
+  const src = code.textContent;
+  let out = "", last = 0, m;
+  RE.lastIndex = 0;
+  while((m = RE.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = m[0];
+    let cls = null;
+    if(m[1]) cls = "com"; else if(m[2]) cls = "str"; else if(m[3]) cls = "pre"; else if(m[4]) cls = "num";
+    else if(KW.has(t)) cls = "kw"; else if(TY.has(t)) cls = "ty";
+    out += cls ? '<span class="tk-'+cls+'">'+esc(t)+'</span>' : esc(t);
+    last = m.index + t.length;
+  }
+  code.innerHTML = out + esc(src.slice(last));
+
+  /* copy button */
+  const pre = code.parentElement;
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "copy"; btn.textContent = "Copy";
+  btn.addEventListener("click", async () => {
+    try{ await navigator.clipboard.writeText(src); btn.textContent = "Copied"; }
+    catch(e){
+      const r = document.createRange(); r.selectNodeContents(code);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = "Press Ctrl+C";
+    }
+    setTimeout(() => btn.textContent = "Copy", 1500);
+  });
+  wrap.appendChild(btn);
+});
+
+/* ---------- live prefix sum ---------- */
+const $ = id => document.getElementById(id);
+const px = { nums: [], pre: [], built: 0, l: 2, r: 5 };   // built = how many pre[] entries are known (pre[0..built])
+
+function parse(text){
+  return text.split(/[\s,]+/).filter(Boolean).map(Number).filter(v => Number.isInteger(v) && Math.abs(v) <= 9999).slice(0, 12);
+}
+function setNums(list){
+  px.nums = list;
+  px.pre = [0];
+  list.forEach((v, i) => px.pre.push(px.pre[i] + v));
+  px.built = 0;
+  const n = list.length;
+  ["pxL","pxR"].forEach(id => { $(id).max = String(Math.max(0, n - 1)); });
+  px.l = Math.min(px.l, n - 1); px.r = Math.min(Math.max(px.r, px.l), n - 1);
+  $("pxL").value = px.l; $("pxR").value = px.r;
+}
+function cell(text, idx, cls){
+  const c = document.createElement("span");
+  c.className = "pc" + (cls ? " " + cls : "");
+  c.append(document.createTextNode(text));
+  if(idx !== null){ const s = document.createElement("small"); s.textContent = "[" + idx + "]"; c.appendChild(s); }
+  return c;
+}
+function render(){
+  const n = px.nums.length, g = $("pxGrid"), done = px.built === n;
+  g.style.setProperty("--n", n + 1);
+  g.textContent = "";
+  const lbl = t => { const s = document.createElement("span"); s.className = "lbl"; s.textContent = t; return s; };
+  g.appendChild(lbl("nums"));
+  g.appendChild(cell("—", null, "blank"));
+  px.nums.forEach((v, i) => g.appendChild(cell(String(v), i, done && i >= px.l && i <= px.r ? "in" : (!done && i === px.built - 1 ? "in" : ""))));
+  g.appendChild(lbl("pre"));
+  px.pre.forEach((v, j) => {
+    let cls = "";
+    if(j > px.built) cls = "unk";
+    else if(done && j === px.r + 1) cls = "plus";
+    else if(done && j === px.l) cls = "minus";
+    else if(!done && j === px.built && j > 0) cls = "just";
+    g.appendChild(cell(j > px.built ? "?" : String(v), j, cls));
+  });
+  $("pxLo").textContent = px.l; $("pxRo").textContent = px.r;
+
+  let msg;
+  if(!n) msg = "Type at least one whole number above.";
+  else if(px.built === 0) msg = "pre[0] = 0, the sum of nothing. Press \"Next build step\".";
+  else if(done) msg = "Built: pre = [" + px.pre.join(", ") + "]. Drag l and r to query.";
+  else {
+    const j = px.built, i = j - 1;
+    msg = "pre[" + j + "] = pre[" + i + "] + nums[" + i + "] = " + px.pre[i] + " + " + fmt(px.nums[i]) + " = " + px.pre[j];
+    if(!done) msg += "\n" + (n - j) + " step" + (n - j === 1 ? "" : "s") + " to go.";
+  }
+  if(done && n){
+    const part = px.nums.slice(px.l, px.r + 1);
+    const direct = part.reduce((a, b) => a + b, 0);
+    msg += "\n\nsum of nums[" + px.l + ".." + px.r + "] = pre[" + (px.r + 1) + "] − pre[" + px.l + "] = " + px.pre[px.r + 1] + " − " + fmt(px.pre[px.l]) + " = " + (px.pre[px.r + 1] - px.pre[px.l]) +
+      "\ncheck by adding: " + part.map(fmt).join(" + ") + " = " + direct + (direct === px.pre[px.r + 1] - px.pre[px.l] ? "  ✓" : "") +
+      "\n(adding by hand touched " + part.length + " number" + (part.length === 1 ? "" : "s") + "; the formula always uses just 2 lookups)";
+  }
+  $("pxLog").textContent = msg;
+}
+const fmt = v => v < 0 ? "(" + v + ")" : String(v);
+
+$("pxStep").addEventListener("click", () => { if(px.built < px.nums.length) px.built++; render(); });
+$("pxAll").addEventListener("click", () => { px.built = px.nums.length; render(); });
+$("pxReset").addEventListener("click", () => { px.built = 0; render(); });
+$("pxUse").addEventListener("click", () => {
+  const list = parse($("pxIn").value);
+  if(!list.length){ $("pxLog").textContent = "Couldn't read any whole numbers. Try something like: 2, 4, 1, 3, 5"; return; }
+  $("pxIn").value = list.join(", ");
+  setNums(list); render();
+});
+$("pxIn").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); $("pxUse").click(); } });
+$("pxL").addEventListener("input", e => {
+  px.l = +e.target.value; if(px.l > px.r){ px.r = px.l; $("pxR").value = px.r; }
+  if(px.built < px.nums.length) px.built = px.nums.length;   // moving l/r means "query now"
+  render();
+});
+$("pxR").addEventListener("input", e => {
+  px.r = +e.target.value; if(px.r < px.l){ px.l = px.r; $("pxL").value = px.l; }
+  if(px.built < px.nums.length) px.built = px.nums.length;
+  render();
+});
+setNums(parse($("pxIn").value)); render();
+
+/* ---------- practice ladder (ticks saved in localStorage) ---------- */
+const PRACTICE = [
+  ["Running Sum of 1d Array","https://leetcode.com/problems/running-sum-of-1d-array/","e","Build the running total in place"],
+  ["Range Sum Query - Immutable","https://leetcode.com/problems/range-sum-query-immutable/","e","The NumArray class from memory: pre[r+1] - pre[l]"],
+  ["Find Pivot Index","https://leetcode.com/problems/find-pivot-index/","e","Left sum vs total - left - nums[i]"],
+  ["Range Sum Query 2D - Immutable","https://leetcode.com/problems/range-sum-query-2d-immutable/","m","2D prefix: build + above + left - corner, query + - - +"],
+  ["Product of Array Except Self","https://leetcode.com/problems/product-of-array-except-self/","m","NeetCode 150. Prefix and suffix products, no division"],
+  ["Subarray Sum Equals K","https://leetcode.com/problems/subarray-sum-equals-k/","m","Running sum + count map, seen[0] = 1"],
+  ["Contiguous Array","https://leetcode.com/problems/contiguous-array/","m","0 becomes -1, first-index map, first[0] = -1"],
+  ["Subarray Sums Divisible by K","https://leetcode.com/problems/subarray-sums-divisible-by-k/","m","Remainder counts, fix negative %"],
+  ["Continuous Subarray Sum","https://leetcode.com/problems/continuous-subarray-sum/","m","Remainder first-index map, length at least 2"],
+  ["Corporate Flight Bookings","https://leetcode.com/problems/corporate-flight-bookings/","m","Difference array (input is 1-based)"],
+  ["Random Pick with Weight","https://leetcode.com/problems/random-pick-with-weight/","m","Prefix sums + lower_bound"],
+  ["Trapping Rain Water","https://leetcode.com/problems/trapping-rain-water/","h","NeetCode 150. Prefix max and suffix max"]
+];
+const KEY = "prereq-prefix-sums-cpp";
+let done = {};
+try{ done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ done = {}; }
+const list = $("practice"), prog = $("prog");
+const updProg = () => { const n = PRACTICE.filter((_, i) => done[i]).length; prog.textContent = "(" + n + "/" + PRACTICE.length + " done)"; };
+const DIFF = { e: "Easy", m: "Medium", h: "Hard" };
+PRACTICE.forEach(([name, url, diff, why], i) => {
+  const li = document.createElement("li");
+  const lb = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = !!done[i]; cb.setAttribute("aria-label", "Mark " + name + " as done");
+  cb.addEventListener("change", () => {
+    if(cb.checked) done[i] = true; else delete done[i];
+    try{ localStorage.setItem(KEY, JSON.stringify(done)); }catch(e){}
+    updProg();
+  });
+  const num = document.createElement("span"); num.className = "num"; num.textContent = String(i + 1).padStart(2, "0");
+  const txt = document.createElement("span");
+  const a = document.createElement("a"); a.className = "pname"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = name;
+  const w = document.createElement("span"); w.className = "why"; w.textContent = why;
+  txt.append(a, w);
+  const d = document.createElement("span"); d.className = "diff " + diff; d.textContent = DIFF[diff];
+  lb.append(cb, num, txt, d);
+  li.appendChild(lb);
+  list.appendChild(li);
+});
+updProg();
+
+/* ---------- highlight the current section in the table of contents ---------- */
+const links = [...document.querySelectorAll("nav.toc a")];
+const byId = new Map(links.map(a => [a.getAttribute("href").slice(1), a]));
+if("IntersectionObserver" in window){
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        links.forEach(a => a.classList.remove("on"));
+        const a = byId.get(e.target.id); if(a) a.classList.add("on");
+      }
+    });
+  }, {rootMargin:"0px 0px -70% 0px"});
+  document.querySelectorAll("main section[id]").forEach(s => io.observe(s));
+}
+})();
+</script>
+</body>
+</html>

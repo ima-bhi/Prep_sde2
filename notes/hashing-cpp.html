@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hashing in C++</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --sunk:#E9EDF4; --ink:#141A26; --muted:#586277; --line:#D8DEE8;
+  --accent:#2747C9; --on-accent:#FFFFFF; --ok:#2C7A38; --warn:#B4441C; --tip:#0D7A84;
+  --code-bg:#F7F8FB; --c-kw:#2747C9; --c-type:#0D7A84; --c-str:#A86400; --c-num:#A3367A; --c-com:#7A8396; --c-pre:#2C7A38;
+  --f-display:"Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:24px 72px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:25px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;margin-top:10px}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:68ch}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:4px}
+
+.top{max-width:1120px;margin:0 auto 28px;display:flex;flex-direction:column;gap:14px}
+.back{font-size:14px;text-decoration:none;align-self:flex-start;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 12px;border-radius:999px}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.facts span{font-family:var(--f-mono);font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 9px;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
+
+.layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px;align-items:start}
+nav.toc{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc .eyebrow{margin-bottom:6px}
+nav.toc a{color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--ink)}
+nav.toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+nav.toc .lvl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
+
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+section>p,section li{max-width:72ch}
+section ul,section ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.badge{font-family:var(--f-mono);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:4px;align-self:flex-start}
+.b1{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.b2{color:var(--accent);background:color-mix(in srgb, var(--accent) 13%, transparent)}
+.b3{color:var(--tip);background:color-mix(in srgb, var(--tip) 13%, transparent)}
+.b4{color:var(--warn);background:color-mix(in srgb, var(--warn) 13%, transparent)}
+.trace td.t{white-space:pre}
+
+/* code */
+.code{position:relative}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13.2px;line-height:1.6;tab-size:4}
+pre code{background:none;padding:0;font-size:inherit;border-radius:0}
+.tk-kw{color:var(--c-kw);font-weight:600}
+.tk-ty{color:var(--c-type)}
+.tk-str{color:var(--c-str)}
+.tk-num{color:var(--c-num)}
+.tk-com{color:var(--c-com);font-style:italic}
+.tk-pre{color:var(--c-pre)}
+.copy{position:absolute;top:8px;right:8px;font:500 11.5px/1 var(--f-body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;opacity:.85}
+.copy:hover{color:var(--accent);border-color:var(--accent);opacity:1}
+
+/* callouts */
+.note{border-left:3px solid var(--c,var(--accent));background:color-mix(in srgb, var(--c,var(--accent)) 7%, var(--surface));border-radius:0 8px 8px 0;padding:11px 14px;font-size:14.5px;max-width:78ch}
+.note b:first-child{display:block;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--accent));margin-bottom:2px}
+.note.warn{--c:var(--warn)}
+.note.tip{--c:var(--tip)}
+.note.ok{--c:var(--ok)}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--sunk)}
+tr:last-child td{border-bottom:none}
+td.t{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+td code{white-space:nowrap}
+
+/* "key -> hash -> bucket" flow */
+.mem{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--f-mono);font-size:13.5px}
+.flow .k{padding:6px 11px;border-radius:6px;background:color-mix(in srgb, var(--accent) 16%, transparent);border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);font-weight:600}
+.flow .fn{padding:6px 11px;border-radius:6px;border:1px solid var(--line);background:var(--sunk)}
+.flow .n{padding:6px 11px;border-radius:6px;border:1px dashed var(--line)}
+.flow .b{padding:6px 11px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-weight:600}
+.flow .arr{color:var(--muted)}
+.cap{font-size:13.5px;color:var(--muted)}
+
+/* bucket tables (static diagrams and the live lab) */
+.ht{display:flex;flex-direction:column;gap:3px;min-width:280px}
+.ht-row{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;min-height:36px;padding:3px 6px;border-radius:6px;transition:background .2s}
+.ht-row.hit{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.ht-idx{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
+.chain{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.chip{font-family:var(--f-mono);font-size:13px;padding:3px 9px;border-radius:6px;background:color-mix(in srgb, var(--accent) 15%, transparent);border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);color:var(--ink)}
+.chip.new{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip.found{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}
+.chip.seen{outline:2px dashed var(--warn);outline-offset:1px}
+.chip.tomb{background:none;border:1px dashed var(--warn);color:var(--warn)}
+.slot-empty{font-family:var(--f-mono);font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:3px 9px}
+.ln{color:var(--muted);font-size:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.two .mem h3{margin:0;font-size:15px}
+
+/* live lab */
+.lab{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.ctrl input[type=text],.ctrl select{font:500 14px var(--f-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+.ctrl input[type=text]{width:150px}
+.btn{font:600 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.pri:hover{color:var(--on-accent);filter:brightness(1.08)}
+.log{font-family:var(--f-mono);font-size:13px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;white-space:pre-wrap}
+.stat{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--f-mono);font-size:12.5px}
+.stat span{background:var(--sunk);border-radius:6px;padding:4px 9px}
+.stat .alert{background:color-mix(in srgb, var(--warn) 14%, transparent);color:var(--warn)}
+
+/* pattern cards */
+.pats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.pat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pat h3{margin:0}
+.pat .used{font-size:13px;color:var(--muted)}
+
+/* practice */
+ol.practice{list-style:none;padding:0;gap:4px}
+ol.practice li{max-width:none}
+ol.practice label{display:grid;grid-template-columns:20px 28px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+ol.practice input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+ol.practice .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+ol.practice .why{display:block;font-size:13px;color:var(--muted)}
+ol.practice input:checked ~ span .pname{text-decoration:line-through;color:var(--muted)}
+.diff{font-family:var(--f-mono);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:4px}
+.diff.e{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.diff.m{color:var(--c-str);background:color-mix(in srgb, var(--c-str) 13%, transparent)}
+.prog{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+
+/* quiz */
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;max-width:80ch}
+details.q summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:14.5px}
+details.q[open] summary{border-bottom:1px dashed var(--line)}
+details.q .a{padding:11px 14px;font-size:14.5px;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+
+.keys{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:18px 20px}
+.keys ul{margin-top:10px}
+footer{max-width:1120px;margin:56px auto 0;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:24px}
+  nav.toc{position:static;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:none}
+  nav.toc .eyebrow{width:100%}
+  nav.toc .lvl{display:none}
+  nav.toc a{border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:4px 10px}
+  nav.toc a.on{border-color:var(--accent)}
+  ol.practice label{grid-template-columns:20px 1fr auto}
+  ol.practice .num{display:none}
+  .ctrl input[type=text]{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="back" href="../index.html#prereqs">← Back to the handbook</a>
+  <span class="eyebrow">Prerequisite 02 · C++ · Before NeetCode 150</span>
+  <h1>Hashing in C++ (<code style="font-size:.8em">unordered_map</code> &amp; <code style="font-size:.8em">unordered_set</code>)</h1>
+  <p class="lede">The first NeetCode section is literally called "Arrays &amp; Hashing". A hash table turns "search the whole array" (O(n)) into "jump straight to the answer" (O(1) on average). These notes start from zero. First you learn what a hash is and how keys collide. Then you <b>build a hash table yourself</b>, once on a plain array and once with linked lists. Only after that do you use C++'s ready-made <code>unordered_map</code>, so you know exactly what it's doing for you.</p>
+  <div class="facts">
+    <span>Level <b>Beginner → Advanced</b></span>
+    <span>Reading <b>≈ 90 min</b></span>
+    <span>Practice <b>12 problems</b></span>
+    <span>Headers <b>&lt;unordered_map&gt; &lt;unordered_set&gt;</b></span>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <span class="eyebrow">On this page</span>
+    <a href="#why">Why it matters</a>
+    <span class="lvl">Level 1 · How hashing works</span>
+    <a href="#idea">The big idea</a>
+    <a href="#methods">Hash methods</a>
+    <a href="#strings">Hashing strings</a>
+    <a href="#collisions">Collisions</a>
+    <span class="lvl">Level 2 · Build it yourself</span>
+    <a href="#impl-array">1. On an array</a>
+    <a href="#impl-list">2. With linked lists</a>
+    <a href="#rehash">Growing: rehashing</a>
+    <a href="#compare">Array vs linked list</a>
+    <a href="#lab">Live hash table</a>
+    <span class="lvl">Level 3 · Use it in C++</span>
+    <a href="#set">unordered_set</a>
+    <a href="#map">unordered_map</a>
+    <a href="#lookup">Looking up safely</a>
+    <a href="#choose">Which container?</a>
+    <a href="#stdhash">std::hash</a>
+    <a href="#custom">Custom keys</a>
+    <a href="#arraymap">Array as a hash table</a>
+    <span class="lvl">Level 4 · Advanced</span>
+    <a href="#inside">Inside unordered_map</a>
+    <a href="#invalidation">Iterator invalidation</a>
+    <a href="#rolling">Rolling hash</a>
+    <a href="#safety">Anti-hash attacks</a>
+    <a href="#gotchas">Gotchas</a>
+    <span class="lvl">Apply it</span>
+    <a href="#patterns">NeetCode patterns</a>
+    <a href="#complexity">Complexity cheat sheet</a>
+    <a href="#practice">Practice ladder</a>
+    <a href="#quiz">Self-check</a>
+    <a href="#keys">Key points</a>
+  </nav>
+
+  <main>
+    <section id="why">
+      <div class="sec-head"><span class="eyebrow">Start here</span><h2>Why it matters</h2></div>
+      <p>Most brute-force solutions are slow because of one question asked over and over: <i>"have I seen this before?"</i> or <i>"where is this value?"</i>. Answering it by scanning an array costs O(n) each time. A <b>hash table</b> answers it in O(1) on average.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>To find a value in n items</th><th>Cost per lookup</th><th>Two Sum with n = 100,000</th></tr></thead>
+        <tbody>
+          <tr><td>Scan an unsorted vector</td><td class="t">O(n)</td><td>≈ 5,000,000,000 steps. Time Limit Exceeded</td></tr>
+          <tr><td>Binary search a sorted vector</td><td class="t">O(log n)</td><td>≈ 1,700,000 steps, plus sorting</td></tr>
+          <tr><td>Hash table (<code>unordered_map</code>)</td><td class="t">O(1) average</td><td>≈ 100,000 steps</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>About a third of NeetCode 150 uses a hash set or hash map somewhere: counting, grouping, "seen before", caching, graph cloning.</li>
+        <li>Interviewers expect you to reach for one quickly, and then to explain <i>why</i> it's O(1) and when it isn't.</li>
+      </ul>
+    </section>
+
+    <!-- ================= LEVEL 1: HOW HASHING WORKS ================= -->
+    <section id="idea">
+      <div class="sec-head"><span class="badge b1">Level 1 · How hashing works</span><h2>The big idea</h2></div>
+      <p>Think of a cloakroom. You hand over your coat and get ticket <b>7</b>. When you come back, the attendant walks straight to hook 7. Nobody searches every hook. A hash table works the same way:</p>
+      <ol>
+        <li>Keep an array of slots. Each slot is called a <b>bucket</b>.</li>
+        <li>A <b>hash function</b> turns the key (a number, a word, anything) into a whole number. That number is the key's <b>hash</b>.</li>
+        <li>Take <code>hash % numberOfBuckets</code> to get a bucket index.</li>
+        <li>Store the item in that bucket. To find it later, compute the same index and look <i>only</i> there.</li>
+      </ol>
+      <div class="mem" role="img" aria-label="The key apple goes through a hash function and becomes 1415930. 1415930 mod 8 is 2, so apple is stored in bucket 2.">
+        <div class="flow">
+          <span class="k">"apple"</span><span class="arr">→</span>
+          <span class="fn">hash function</span><span class="arr">→</span>
+          <span class="n">1415930</span><span class="arr">→</span>
+          <span class="fn">% 8 buckets</span><span class="arr">→</span>
+          <span class="b">bucket 2</span>
+        </div>
+        <p class="cap">Same key in, same bucket out, every time. That's why lookup doesn't need to search.</p>
+      </div>
+      <p>Here are four fruits going into a table with 8 buckets. (The hash numbers come from the string hash explained in <a href="#strings">Hashing strings</a>; you can recompute them by hand later.)</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Key</th><th>hash(key)</th><th>hash % 8</th><th>Bucket</th></tr></thead>
+        <tbody>
+          <tr><td><code>"apple"</code></td><td class="t">1415930</td><td class="t">1415930 % 8</td><td class="t">2</td></tr>
+          <tr><td><code>"kiwi"</code></td><td class="t">337072</td><td class="t">337072 % 8</td><td class="t">0</td></tr>
+          <tr><td><code>"fig"</code></td><td class="t">6052</td><td class="t">6052 % 8</td><td class="t">4</td></tr>
+          <tr><td><code>"plum"</code></td><td class="t">488852</td><td class="t">488852 % 8</td><td class="t">4 ← same as fig!</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Collision</b>Two different keys landed in the same bucket. That's normal: there are endless possible words but only 8 buckets. Every hash table needs a plan for collisions, and that plan decides how fast the table really is. The two classic plans are explained in <a href="#collisions">Collisions</a>, and in Level 2 you build both.</div>
+      <h3>Three words to know</h3>
+      <ul>
+        <li><b>Key</b>: what you look things up by (a name, a number, a word).</li>
+        <li><b>Value</b>: what you store with the key (an age, a count, an index). A <i>set</i> has keys only; a <i>map</i> has key → value pairs.</li>
+        <li><b>Load factor</b>: items ÷ buckets. 4 fruits in 8 buckets is 0.5. Keep it low and buckets stay short, so lookups stay fast.</li>
+      </ul>
+    </section>
+
+    <section id="methods">
+      <div class="sec-head"><h2>Hash methods: how a key becomes a bucket</h2><p class="lede">You'll use the division method in your own hash table in Level 2. The others answer the interview question "how would you design a hash function?", and they explain collisions, prime table sizes, and anti-hash attacks.</p></div>
+      <h3>What makes a good hash function?</h3>
+      <ul>
+        <li><b>Deterministic</b>: the same key always gives the same hash. (Otherwise you could never find anything again.)</li>
+        <li><b>Uniform</b>: keys spread evenly over the buckets, so no bucket gets crowded.</li>
+        <li><b>Fast</b>: it runs on every insert and every lookup.</li>
+        <li><b>Uses the whole key</b>: if it ignored part of the key, keys that differ only in that part would always collide.</li>
+      </ul>
+
+      <h3>1. Division method: <code>h(k) = k % m</code></h3>
+      <p>The simplest one: divide by the number of buckets <code>m</code> and keep the remainder. The remainder is always between 0 and m − 1, so it's always a valid index.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Keys</th><th>m = 10 (not prime)</th><th>m = 7 (prime)</th></tr></thead>
+        <tbody>
+          <tr><td class="t">10, 20, 30, 40</td><td class="t">0, 0, 0, 0 ← all in one bucket</td><td class="t">3, 6, 2, 5 ← spread out</td></tr>
+        </tbody>
+      </table></div>
+      <p>With <code>m = 10</code>, only the last digit matters, so every multiple of 10 collides. Real data often has patterns like this (prices ending in 0, IDs that step by 4, …). A <b>prime</b> <code>m</code> shares no factor with those steps, so it breaks the pattern. That's why many hash tables, including GCC's <code>unordered_map</code>, use a prime number of buckets.</p>
+<pre><code>int divisionHash(int k, int m) {
+    return ((k % m) + m) % m;   // in C++, -3 % 7 is -3, so add m to make it positive
+}</code></pre>
+
+      <h3>2. Multiplication method: <code>h(k) = ⌊m · frac(k · A)⌋</code></h3>
+      <p>Multiply the key by a constant <code>A</code> between 0 and 1, keep only the part after the decimal point (<code>frac</code>), then scale it up to <code>m</code>. Knuth suggests <code>A ≈ 0.6180339887</code> (the golden ratio minus 1). It spreads keys well even when <code>m</code> is a power of two, which is handy because <code>% 2^k</code> is just a fast bit mask.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>k</th><th>k · A</th><th>frac</th><th>× 8</th><th>bucket (m = 8)</th></tr></thead>
+        <tbody>
+          <tr><td class="t">10</td><td class="t">6.1803</td><td class="t">0.1803</td><td class="t">1.44</td><td class="t">1</td></tr>
+          <tr><td class="t">20</td><td class="t">12.3607</td><td class="t">0.3607</td><td class="t">2.89</td><td class="t">2</td></tr>
+          <tr><td class="t">30</td><td class="t">18.5410</td><td class="t">0.5410</td><td class="t">4.33</td><td class="t">4</td></tr>
+          <tr><td class="t">40</td><td class="t">24.7214</td><td class="t">0.7214</td><td class="t">5.77</td><td class="t">5</td></tr>
+        </tbody>
+      </table></div>
+      <p>The same 10, 20, 30, 40 that all collided with <code>% 10</code> now land in four different buckets.</p>
+
+      <h3>3. Folding</h3>
+      <p>Cut a long key into pieces and add the pieces. Useful for long numbers like phone numbers.</p>
+      <p>Phone <code>9876543210</code>, 100 buckets: split into <code>98 | 76 | 54 | 32 | 10</code>, add: 98 + 76 + 54 + 32 + 10 = 270, then 270 % 100 = <b>70</b>.</p>
+
+      <h3>4. Mid-square</h3>
+      <p>Square the key and take digits from the middle, because the middle digits depend on every digit of the key.</p>
+      <p>Key <code>123</code>, 1000 buckets: 123² = 1<b>512</b>9, so take the middle three digits → bucket <b>512</b>.</p>
+
+      <h3>5. Universal hashing (randomised)</h3>
+      <p><code>h(k) = ((a · k + b) % p) % m</code>, where <code>p</code> is a big prime and <code>a</code>, <code>b</code> are picked at random when the program starts. Nobody can know <code>a</code> and <code>b</code> in advance, so nobody can craft keys that all collide. This is the idea behind the defence in <a href="#safety">Anti-hash attacks</a>.</p>
+
+      <div class="tbl"><table>
+        <thead><tr><th>Method</th><th>Formula</th><th>Good at</th><th>Watch out for</th></tr></thead>
+        <tbody>
+          <tr><td>Division</td><td class="t">k % m</td><td>Simple and fast</td><td>Needs a prime m; patterns in keys cause clusters</td></tr>
+          <tr><td>Multiplication</td><td class="t">⌊m·frac(kA)⌋</td><td>Any m, including powers of 2</td><td>Floating point, or use the integer version (multiply and shift)</td></tr>
+          <tr><td>Folding</td><td class="t">sum of chunks % m</td><td>Long numeric keys</td><td>Swapped chunks give the same sum</td></tr>
+          <tr><td>Mid-square</td><td class="t">middle digits of k²</td><td>Mixing all digits</td><td>k² overflows for large k</td></tr>
+          <tr><td>Polynomial</td><td class="t">Σ s[i]·p^(…) % M</td><td>Strings (next section)</td><td>Choose p and M well</td></tr>
+          <tr><td>Universal</td><td class="t">((ak+b)%p)%m</td><td>Safety against crafted input</td><td>Slightly slower</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="strings">
+      <div class="sec-head"><h2>Hashing strings: the polynomial hash</h2></div>
+      <p>A string isn't a number, so we first have to turn it into one. Let's give each letter a value: <code>a = 1, b = 2, …, z = 26</code>.</p>
+      <h3>Attempt 1: add up the letters (bad)</h3>
+      <p><code>"cat"</code> = 3 + 1 + 20 = 24. <code>"act"</code> = 1 + 3 + 20 = 24. <code>"tac"</code> = 24. Every anagram collides, because adding ignores <i>order</i>.</p>
+      <h3>Attempt 2: give each position a different weight (good)</h3>
+      <p>Treat the string as a number in base <code>p</code>, the same way <code>"472"</code> means 4·100 + 7·10 + 2. Going left to right: multiply what you have by <code>p</code>, then add the next letter. With <code>p = 31</code>:</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Step</th><th>"cat"</th><th>"act"</th></tr></thead>
+        <tbody>
+          <tr><td>start</td><td class="t">h = 0</td><td class="t">h = 0</td></tr>
+          <tr><td>1st letter</td><td class="t">0·31 + 3 (c) = 3</td><td class="t">0·31 + 1 (a) = 1</td></tr>
+          <tr><td>2nd letter</td><td class="t">3·31 + 1 (a) = 94</td><td class="t">1·31 + 3 (c) = 34</td></tr>
+          <tr><td>3rd letter</td><td class="t">94·31 + 20 (t) = <b>2934</b></td><td class="t">34·31 + 20 (t) = <b>1074</b></td></tr>
+        </tbody>
+      </table></div>
+      <p>Different order, different hash. Long strings would overflow, so we keep the number small with <code>% M</code> after every step, where <code>M</code> is a big prime.</p>
+<pre><code>long long polyHash(const string&amp; s) {
+    const long long P = 31;              // prime, bigger than the alphabet size (26)
+    const long long M = 1'000'000'007;   // big prime: keeps numbers small, spreads them out
+    long long h = 0;
+    for (char ch : s)
+        h = (h * P + (ch - 'a' + 1)) % M;   // 'a' -&gt; 1, not 0, so "a" and "aa" differ
+    return h;
+}
+// polyHash("cat") == 2934, polyHash("act") == 1074, polyHash("apple") == 1415930</code></pre>
+      <div class="note"><b>Why letters start at 1, not 0</b>If <code>a</code> were 0, then <code>"a"</code>, <code>"aa"</code> and <code>"aaa"</code> would all hash to 0. Starting at 1 avoids that.</div>
+      <div class="note tip"><b>You've used this before</b>Java's <code>String.hashCode()</code> is exactly this formula with <code>p = 31</code> (using character codes instead of 1–26). C++'s <code>std::hash&lt;string&gt;</code> uses a different, faster mixing function, but the goal is the same.</div>
+      <p>Note the cost: hashing a string reads every character, so it's <b>O(L)</b> for a string of length L. A lookup with a string key is O(L), not O(1). That matters in problems like Group Anagrams.</p>
+    </section>
+
+    <section id="collisions">
+      <div class="sec-head"><h2>Collisions: chaining vs open addressing</h2><p class="lede">When two keys land in the same bucket, there are two classic ways to cope.</p></div>
+      <p>Example for both: 7 buckets, division method <code>h(k) = k % 7</code>.</p>
+      <div class="two">
+        <div class="mem">
+          <h3>Separate chaining</h3>
+          <p class="cap">Each bucket holds a small linked list. Colliding keys go into the same list (new ones at the front). Inserted: 10, 22, 31, 4, 15, 28, 17.</p>
+          <div class="ht" role="img" aria-label="Chaining: bucket 0 holds 28; bucket 1 holds 15 then 22; bucket 3 holds 17, 31 and 10; bucket 4 holds 4; buckets 2, 5 and 6 are empty.">
+            <div class="ht-row"><span class="ht-idx">[0]</span><span class="chain"><span class="chip">28</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[1]</span><span class="chain"><span class="chip">15</span><span class="ln">→</span><span class="chip">22</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[2]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+            <div class="ht-row hit"><span class="ht-idx">[3]</span><span class="chain"><span class="chip">17</span><span class="ln">→</span><span class="chip">31</span><span class="ln">→</span><span class="chip">10</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[4]</span><span class="chain"><span class="chip">4</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[5]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[6]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+          </div>
+          <p class="cap">Find 10: go to bucket 3, compare with 17, 31, 10 → found after 3 checks. Other buckets are never touched.</p>
+        </div>
+        <div class="mem">
+          <h3>Open addressing (linear probing)</h3>
+          <p class="cap">One key per slot. If the slot is taken, try the next one, and the next… Inserted: 10, 22, 31, 4.</p>
+          <div class="ht" role="img" aria-label="Linear probing: 22 in slot 1, 10 in slot 3, 31 wanted slot 3 but moved to 4, 4 wanted slot 4 but moved to 5.">
+            <div class="ht-row"><span class="ht-idx">[0]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[1]</span><span class="chain"><span class="chip">22</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[2]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[3]</span><span class="chain"><span class="chip">10</span></span></div>
+            <div class="ht-row hit"><span class="ht-idx">[4]</span><span class="chain"><span class="chip">31</span><span class="ln">wanted 3, it was taken</span></span></div>
+            <div class="ht-row hit"><span class="ht-idx">[5]</span><span class="chain"><span class="chip">4</span><span class="ln">wanted 4, it was taken</span></span></div>
+            <div class="ht-row"><span class="ht-idx">[6]</span><span class="chain"><span class="slot-empty">empty</span></span></div>
+          </div>
+          <p class="cap">Find 4: start at slot 4 (has 31, keep going) → slot 5 has 4 → found. Find 11: start at 4 → 31, 4, then slot 6 is empty → stop, not found.</p>
+        </div>
+      </div>
+      <h3>The deletion problem and tombstones</h3>
+      <p>In the probing table, delete 31 by simply emptying slot 4. Now search for 4: start at slot 4, it's empty, so stop: "not found". Wrong! Key 4 is sitting in slot 5. Emptying slot 4 broke the path to it.</p>
+      <p>The fix is a <b>tombstone</b>: mark the slot as "deleted" instead of "empty". Searches step over tombstones and keep going; inserts may reuse them. You'll code this in <a href="#impl-array">Implementation 1</a> and can watch it in the <a href="#lab">live table</a>.</p>
+      <h3>Other probing sequences</h3>
+      <ul>
+        <li><b>Linear probing</b>: try <code>h, h+1, h+2, …</code>. Simple and cache-friendly, but taken slots form long runs ("primary clustering"), as slots 3-4-5 above.</li>
+        <li><b>Quadratic probing</b>: try <code>h, h+1², h+2², h+3², …</code>. Jumps away from crowded runs.</li>
+        <li><b>Double hashing</b>: the step size comes from a second hash, <code>h, h+s, h+2s, …</code> with <code>s = h2(k)</code>. Different keys take different paths, so clustering mostly disappears.</li>
+      </ul>
+    </section>
+
+    <!-- ================= LEVEL 2: BUILD IT YOURSELF ================= -->
+    <section id="impl-array">
+      <div class="sec-head"><span class="badge b2">Level 2 · Build it yourself</span><h2>Implementation 1: a hash table on a plain array</h2><p class="lede">Before touching C++'s ready-made tables, build one. Start with the simplest possible version and fix one problem at a time. Every piece here is something you already met in Level 1.</p></div>
+
+      <h3>Step 1: the key is the index (direct addressing)</h3>
+      <p>If the keys are small whole numbers, say 0 to 99, you don't need a hash function at all. Make an array of 100 slots and keep key <code>k</code> in slot <code>k</code>.</p>
+<pre><code>// Keys 0..99 -&gt; values. present[k] says whether key k is stored
+vector&lt;int&gt; value(100);
+vector&lt;bool&gt; present(100, false);
+
+void put(int k, int v) { value[k] = v; present[k] = true; }   // O(1)
+bool has(int k)        { return present[k]; }                 // O(1)
+void erase(int k)      { present[k] = false; }                // O(1)</code></pre>
+      <p>Every operation is O(1) and there are no collisions. But it breaks down fast:</p>
+      <ul>
+        <li>Keys up to 10<sup>9</sup> would need a billion slots, even to store 10 keys.</li>
+        <li>Negative keys have no slot.</li>
+        <li>Strings aren't indexes at all.</li>
+      </ul>
+
+      <h3>Step 2: squeeze keys into a small array with a hash function</h3>
+      <p>Keep a small array of <code>m</code> slots and use the <a href="#methods">division method</a>: <code>slot = k % m</code>. With <code>m = 7</code>, the key 1,000,000,007 goes to slot 1000000007 % 7 = 6. Negative keys work with a small fix (<code>((k % m) + m) % m</code>), and strings work once you <a href="#strings">turn them into a number</a> first.</p>
+
+      <h3>Step 3: handle collisions with linear probing</h3>
+      <p>Now two keys can want the same slot: 10 % 7 = 3 and 31 % 7 = 3. The rule from <a href="#collisions">Collisions</a>:</p>
+      <ul>
+        <li><b>Insert</b>: start at the key's home slot. If it's taken, step right (wrapping to slot 0 after the end) until you find a free slot.</li>
+        <li><b>Find</b>: walk the same path. Stop when you find the key, or when you reach a slot that has <i>never</i> been used. The key can't be further on.</li>
+        <li><b>Delete</b>: don't empty the slot; mark it <b>DELETED</b> (a tombstone) so later searches keep walking past it.</li>
+      </ul>
+      <p>So each slot needs one of three states: <code>EMPTY</code> (never used), <code>FULL</code> (holds a key), <code>DELETED</code> (tombstone).</p>
+
+      <h3>Step 4: the full code</h3>
+<pre><code>class ArrayHashMap {
+private:
+    enum State : char { EMPTY, FULL, DELETED };
+
+    vector&lt;int&gt; keys, vals;     // three parallel arrays: slot i holds keys[i], vals[i]
+    vector&lt;State&gt; state;
+    int stored = 0;             // FULL slots = number of keys in the map
+    int used = 0;               // FULL + DELETED slots: both make probe paths longer
+
+    int home(int key) const {               // the hash function: division method
+        int m = keys.size();
+        return ((key % m) + m) % m;         // safe for negative keys too
+    }
+
+    // Slot that holds `key`, or -1 if the key isn't in the table
+    int findSlot(int key) const {
+        int m = keys.size();
+        int i = home(key);
+        for (int steps = 0; steps &lt; m &amp;&amp; state[i] != EMPTY; steps++) {
+            if (state[i] == FULL &amp;&amp; keys[i] == key) return i;
+            i = (i + 1) % m;                // linear probing: try the next slot
+        }
+        return -1;                          // reached a never-used slot: not here
+    }
+
+    void grow() {
+        vector&lt;int&gt; oldKeys = move(keys), oldVals = move(vals);
+        vector&lt;State&gt; oldState = move(state);
+        int m = oldKeys.size() * 2 + 1;     // about twice as big
+        keys.assign(m, 0);
+        vals.assign(m, 0);
+        state.assign(m, EMPTY);
+        stored = used = 0;
+        for (int i = 0; i &lt; (int)oldKeys.size(); i++)
+            if (oldState[i] == FULL) put(oldKeys[i], oldVals[i]);   // tombstones are dropped
+    }
+
+public:
+    ArrayHashMap(int capacity = 7)           // capacity must be at least 1
+        : keys(capacity), vals(capacity), state(capacity, EMPTY) {}
+
+    void put(int key, int value) {
+        int at = findSlot(key);
+        if (at != -1) { vals[at] = value; return; }       // key already there: update it
+
+        if (2 * (used + 1) &gt; (int)keys.size()) grow();    // keep the array at most half used
+
+        int m = keys.size();
+        int i = home(key);
+        while (state[i] == FULL) i = (i + 1) % m;         // first EMPTY or DELETED slot
+        if (state[i] == EMPTY) used++;                    // reusing a tombstone doesn't add to used
+        keys[i] = key;
+        vals[i] = value;
+        state[i] = FULL;
+        stored++;
+    }
+
+    int get(int key) const {                 // -1 if missing, like LeetCode 706
+        int at = findSlot(key);
+        return at == -1 ? -1 : vals[at];
+    }
+
+    bool contains(int key) const { return findSlot(key) != -1; }
+
+    void remove(int key) {
+        int at = findSlot(key);
+        if (at == -1) return;
+        state[at] = DELETED;                 // a tombstone, NOT EMPTY: keeps the path to later keys
+        stored--;
+    }
+
+    int size() const { return stored; }
+};</code></pre>
+
+      <h3>Step 5: trace it by hand</h3>
+      <p>Start with 7 slots. <code>·</code> is EMPTY, <code>✝</code> is DELETED.</p>
+      <div class="tbl trace"><table>
+        <thead><tr><th>Call</th><th>What happens</th><th>Slots 0 1 2 3 4 5 6</th></tr></thead>
+        <tbody>
+          <tr><td><code>put(10, 1)</code></td><td>10 % 7 = 3. Slot 3 is empty, so place it.</td><td class="t">·  ·  ·  10 ·  ·  ·</td></tr>
+          <tr><td><code>put(22, 2)</code></td><td>22 % 7 = 1. Empty, place.</td><td class="t">·  22 ·  10 ·  ·  ·</td></tr>
+          <tr><td><code>put(31, 3)</code></td><td>31 % 7 = 3. Taken by 10 → try 4. Empty, place.</td><td class="t">·  22 ·  10 31 ·  ·</td></tr>
+          <tr><td><code>get(31)</code></td><td>Start at 3: 10, no. Slot 4: 31, yes → returns 3.</td><td class="t">(no change)</td></tr>
+          <tr><td><code>get(11)</code></td><td>11 % 7 = 4: 31, no. Slot 5 is EMPTY → stop, returns −1.</td><td class="t">(no change)</td></tr>
+          <tr><td><code>remove(10)</code></td><td>Found at 3. Mark it DELETED.</td><td class="t">·  22 ·  ✝  31 ·  ·</td></tr>
+          <tr><td><code>get(31)</code></td><td>Start at 3: tombstone, keep going. Slot 4: 31 → returns 3. If slot 3 had been emptied, the search would have stopped there and wrongly returned −1.</td><td class="t">(no change)</td></tr>
+          <tr><td><code>put(4, 4)</code></td><td>Used slots would become 4 of 7, more than half. So <b>grow</b> first: 15 slots, re-insert 22 → 22 % 15 = 7 and 31 → 31 % 15 = 1. The tombstone is gone. Then 4 → 4 % 15 = 4.</td><td class="t">15 slots: 31 at 1, 4 at 4, 22 at 7</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Why grow at half full?</b>With linear probing, taken slots clump into runs, and a search has to walk to the end of its run. Once the array is more than about 70% full, those runs get long very quickly (see <a href="#rehash">Growing</a>). Tombstones count as "used" because searches have to walk over them too; growing is also when they get cleaned out.</div>
+      <div class="note ok"><b>Cost</b><code>put</code>, <code>get</code> and <code>remove</code> are O(1) on average while the table stays at most half full. The worst case is O(n), if many keys clump together.</div>
+    </section>
+
+    <section id="impl-list">
+      <div class="sec-head"><h2>Implementation 2: a hash table with linked lists (separate chaining)</h2><p class="lede">Instead of hunting for another free slot, let each slot hold a <b>linked list</b> of every key that hashes there. The array then becomes an array of list heads. This is how C++'s <code>unordered_map</code> and Java's <code>HashMap</code> work.</p></div>
+
+      <h3>The shape</h3>
+      <p>Each key/value pair lives in its own small <b>node</b>: the key, the value, and a pointer to the next node in the same bucket. <code>buckets[i]</code> points at the first node of bucket <code>i</code>'s list, or is <code>nullptr</code> if the bucket is empty.</p>
+      <div class="mem">
+        <div class="ht" role="img" aria-label="7 buckets after inserting 10, 22, 31, 4, 15, 28, 17 with values 1 to 7. Bucket 0: 28. Bucket 1: 15 then 22. Bucket 3: 17 then 31 then 10. Bucket 4: 4. Other buckets are null.">
+          <div class="ht-row"><span class="ht-idx">[0]</span><span class="chain"><span class="chip">28 : 6</span><span class="ln">→ null</span></span></div>
+          <div class="ht-row"><span class="ht-idx">[1]</span><span class="chain"><span class="chip">15 : 5</span><span class="ln">→</span><span class="chip">22 : 2</span><span class="ln">→ null</span></span></div>
+          <div class="ht-row"><span class="ht-idx">[2]</span><span class="chain"><span class="slot-empty">null</span></span></div>
+          <div class="ht-row hit"><span class="ht-idx">[3]</span><span class="chain"><span class="chip">17 : 7</span><span class="ln">→</span><span class="chip">31 : 3</span><span class="ln">→</span><span class="chip">10 : 1</span><span class="ln">→ null</span></span></div>
+          <div class="ht-row"><span class="ht-idx">[4]</span><span class="chain"><span class="chip">4 : 4</span><span class="ln">→ null</span></span></div>
+          <div class="ht-row"><span class="ht-idx">[5]</span><span class="chain"><span class="slot-empty">null</span></span></div>
+          <div class="ht-row"><span class="ht-idx">[6]</span><span class="chain"><span class="slot-empty">null</span></span></div>
+        </div>
+        <p class="cap">Each chip is a node <code>key : value</code>. After <code>put(10,1), put(22,2), put(31,3), put(4,4), put(15,5), put(28,6), put(17,7)</code> with <code>h(k) = k % 7</code>. New nodes go at the front of their list, so bucket 3 reads 17 → 31 → 10.</p>
+      </div>
+
+      <h3>The code</h3>
+<pre><code>class ListHashMap {
+private:
+    struct Node {
+        int key, value;
+        Node* next;                          // next node in the SAME bucket
+        Node(int k, int v, Node* n) : key(k), value(v), next(n) {}
+    };
+
+    vector&lt;Node*&gt; buckets;                   // buckets[i] = head of list i (nullptr = empty)
+    int stored = 0;                          // number of keys
+
+    int indexFor(int key) const {            // the hash function: division method
+        int m = buckets.size();
+        return ((key % m) + m) % m;
+    }
+
+    void grow() {
+        vector&lt;Node*&gt; old = move(buckets);
+        buckets.assign(old.size() * 2 + 1, nullptr);   // about twice as many buckets
+        for (Node* cur : old) {
+            while (cur) {
+                Node* rest = cur-&gt;next;      // remember the rest of the old list
+                int i = indexFor(cur-&gt;key);  // new size, so a new index
+                cur-&gt;next = buckets[i];      // relink this node at the front of its new list
+                buckets[i] = cur;
+                cur = rest;
+            }
+        }
+        // No node was created or freed: grow only changes the links
+    }
+
+public:
+    ListHashMap(int bucketCount = 7) : buckets(bucketCount, nullptr) {}   // at least 1
+
+    ~ListHashMap() {                         // free every node we allocated with new
+        for (Node* cur : buckets)
+            while (cur) { Node* rest = cur-&gt;next; delete cur; cur = rest; }
+    }
+    // Copying would make two maps delete the same nodes, so forbid it
+    ListHashMap(const ListHashMap&amp;) = delete;
+    ListHashMap&amp; operator=(const ListHashMap&amp;) = delete;
+
+    void put(int key, int value) {
+        int i = indexFor(key);
+        for (Node* cur = buckets[i]; cur; cur = cur-&gt;next)
+            if (cur-&gt;key == key) { cur-&gt;value = value; return; }   // already there: update
+        buckets[i] = new Node(key, value, buckets[i]);              // add at the head: O(1)
+        stored++;
+        if (stored &gt; (int)buckets.size()) grow();                  // load factor above 1
+    }
+
+    int get(int key) const {                 // -1 if missing, like LeetCode 706
+        for (Node* cur = buckets[indexFor(key)]; cur; cur = cur-&gt;next)
+            if (cur-&gt;key == key) return cur-&gt;value;
+        return -1;
+    }
+
+    bool contains(int key) const {
+        for (Node* cur = buckets[indexFor(key)]; cur; cur = cur-&gt;next)
+            if (cur-&gt;key == key) return true;
+        return false;
+    }
+
+    void remove(int key) {
+        int i = indexFor(key);
+        Node* prev = nullptr;
+        for (Node* cur = buckets[i]; cur; prev = cur, cur = cur-&gt;next) {
+            if (cur-&gt;key == key) {
+                if (prev) prev-&gt;next = cur-&gt;next;   // in the middle: skip over cur
+                else buckets[i] = cur-&gt;next;        // it was the head: bucket points past it
+                delete cur;
+                stored--;
+                return;
+            }
+        }
+    }
+
+    int size() const { return stored; }
+};</code></pre>
+
+      <h3>Each operation in plain words</h3>
+      <ul>
+        <li><b>put</b>: go to the bucket, walk its list. Key found → change the value. Not found → make a new node and put it at the <i>front</i>. The front is the easiest place: the new node points at the old head, and the bucket points at the new node. Two pointer moves, no walking.</li>
+        <li><b>get</b>: go to the bucket, walk its list until the key matches. End of list → −1.</li>
+        <li><b>remove</b>: walk with two pointers, <code>prev</code> and <code>cur</code>. Removing 31 from <code>17 → 31 → 10</code>: point 17's <code>next</code> at 10, then <code>delete</code> 31. If the match is the head, there's no <code>prev</code>, so the bucket itself skips to the next node.</li>
+        <li><b>grow</b>: when keys outnumber buckets, make about twice as many buckets and move every node into its new bucket. Nodes are relinked, not copied.</li>
+      </ul>
+      <div class="tbl trace"><table>
+        <thead><tr><th>Call (7 buckets, table above)</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><code>get(10)</code></td><td>10 % 7 = 3. Walk 17 (no) → 31 (no) → 10 (yes) → returns 1. Three comparisons.</td></tr>
+          <tr><td><code>get(24)</code></td><td>24 % 7 = 3. Walk 17, 31, 10, then null → returns −1.</td></tr>
+          <tr><td><code>put(22, 9)</code></td><td>22 % 7 = 1. Walk 15 (no) → 22 (yes) → change its value to 9. Size stays 7.</td></tr>
+          <tr><td><code>remove(31)</code></td><td>Bucket 3: prev = 17, cur = 31 → 17's next becomes 10. Bucket 3 is now 17 → 10.</td></tr>
+          <tr><td><code>put(50, 8)</code>, then <code>put(60, 9)</code></td><td>6 keys → 7 → 8. Now 8 keys sit in 7 buckets (load factor &gt; 1), so the second <code>put</code> grows the table to 15 buckets and relinks every node.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Short version for LeetCode 706</b>LeetCode allows at most 10<sup>4</sup> calls, so a fixed number of buckets is enough and <code>std::list</code> can be the linked list:
+<pre><code>class MyHashMap {
+    static constexpr int M = 10007;                  // prime, about one bucket per call
+    vector&lt;list&lt;pair&lt;int, int&gt;&gt;&gt; buckets;           // each bucket: a list of {key, value}
+    list&lt;pair&lt;int, int&gt;&gt;&amp; chainFor(int key) { return buckets[key % M]; }
+public:
+    MyHashMap() : buckets(M) {}
+    void put(int key, int value) {
+        for (auto&amp; [k, v] : chainFor(key)) if (k == key) { v = value; return; }
+        chainFor(key).push_front({key, value});
+    }
+    int get(int key) {
+        for (auto&amp; [k, v] : chainFor(key)) if (k == key) return v;
+        return -1;
+    }
+    void remove(int key) {
+        chainFor(key).remove_if([&amp;](const pair&lt;int, int&gt;&amp; p) { return p.first == key; });
+    }
+};</code></pre></div>
+    </section>
+
+    <section id="rehash">
+      <div class="sec-head"><h2>Growing: load factor and rehashing</h2><p class="lede">Both implementations have a <code>grow()</code>. Here's why it exists and why it doesn't make the table slow.</p></div>
+      <p><b>Load factor</b> = keys ÷ slots (or buckets). It measures how crowded the table is:</p>
+      <ul>
+        <li>Linked lists: the average list length <i>is</i> the load factor. At 1.0, a bucket holds about one node on average.</li>
+        <li>Array with probing: the load factor is how full the array is, and it must stay below 1. Searches get slow long before it's full:</li>
+      </ul>
+      <div class="tbl"><table>
+        <thead><tr><th>Array this full (linear probing)</th><th>Slots checked by a failed search, on average</th></tr></thead>
+        <tbody>
+          <tr><td class="t">50%</td><td class="t">≈ 2.5</td></tr>
+          <tr><td class="t">75%</td><td class="t">≈ 8.5</td></tr>
+          <tr><td class="t">90%</td><td class="t">≈ 50</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cap">From Knuth's formula ½(1 + 1/(1 − α)²), where α is the load factor. This is why Implementation 1 grows at half full.</p>
+      <h3>Why every key moves when the table grows</h3>
+      <p>The slot is <code>k % m</code>. Change <code>m</code> and every slot changes: with 7 slots, 22 lives in slot 1; with 15 slots it lives in slot 7. You can't just copy the old array into the start of a bigger one. Every key has to be inserted again. That's called <b>rehashing</b>, and it costs O(n).</p>
+      <h3>Why it's still O(1) per insert</h3>
+      <p>Both versions roughly <b>double</b> the size each time. So the rehashes happen at about 7, 15, 31, 63, … keys, and each one moves at most as many keys as the table holds. Over n inserts the total rehash work is about n + n/2 + n/4 + … &lt; 2n. Spread over n inserts, that's O(1) each: <b>amortized O(1)</b>. It's the same argument as <a href="dynamic-array-cpp.html#amortized"><code>vector::push_back</code></a>.</p>
+      <div class="note warn"><b>Grow by multiplying, never by adding</b>If the table grew by a fixed +10 slots each time, it would rehash every 10 inserts, and n inserts would cost O(n²) in total.</div>
+    </section>
+
+    <section id="compare">
+      <div class="sec-head"><h2>Array vs linked list: which is better?</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th></th><th>1. Array (open addressing)</th><th>2. Linked lists (separate chaining)</th></tr></thead>
+        <tbody>
+          <tr><td>Where colliding keys go</td><td>Another free slot in the same array</td><td>The same bucket's list</td></tr>
+          <tr><td>Load factor</td><td>Must stay below 1; slows sharply past ~0.7</td><td>Can go above 1 (lists just get longer)</td></tr>
+          <tr><td>Delete</td><td>Needs tombstones</td><td>Easy: unlink the node</td></tr>
+          <tr><td>Memory</td><td>Flat arrays, no pointers; empty slots are wasted space</td><td>One heap node + one pointer per key</td></tr>
+          <tr><td>Speed in practice</td><td>Usually faster: neighbouring slots sit together in memory (cache-friendly)</td><td>Each step follows a pointer to a different place in memory</td></tr>
+          <tr><td>Hard parts</td><td>Probing, tombstones, growing early</td><td>Pointers, freeing memory, the <code>prev</code> pointer on delete</td></tr>
+          <tr><td>Used by</td><td>Python <code>dict</code>, Rust <code>HashMap</code>, Google's <code>absl::flat_hash_map</code></td><td>C++ <code>unordered_map</code>, Java <code>HashMap</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="note tip"><b>In an interview</b>If asked to "design a hash map", the linked-list version is the safer one to write: fewer edge cases, and deletion is simple. Mention open addressing as the faster, more cache-friendly alternative, and why it needs tombstones.</div>
+      <div class="note"><b>Follow-ups to be ready for</b>
+        Why a prime size? (Breaks patterns in keys, see the <a href="#methods">division method</a>.) When do you grow? (Load factor above ~1 for lists, ~0.5–0.75 for probing.) Why does growing keep inserts O(1)? (Doubling: amortized, see <a href="#rehash">above</a>.) What's the worst case? (O(n) if every key collides.) Why tombstones? (Emptying a slot cuts off keys placed after it.) How would you support any key type? (Make it a template and take a hash function, which is exactly what <code>std::unordered_map</code> does.)</div>
+    </section>
+
+    <section id="lab">
+      <div class="sec-head"><h2>Try it: a live hash table</h2><p class="lede">Type a number (uses <code>k % m</code>) or a word (uses the polynomial hash from above, then <code>% m</code>). Watch where it goes, what collides, and how many comparisons a lookup needs.</p></div>
+      <div class="lab">
+        <div class="ctrl">
+          <label>Key <input type="text" id="labKey" placeholder="e.g. 17 or cat" autocomplete="off" spellcheck="false"></label>
+          <button class="btn pri" type="button" id="labIns">Insert</button>
+          <button class="btn" type="button" id="labFind">Find</button>
+          <button class="btn" type="button" id="labDel">Delete</button>
+        </div>
+        <div class="ctrl">
+          <label>Buckets
+            <select id="labM"><option>5</option><option selected>7</option><option>8</option><option>10</option><option>11</option><option>13</option></select>
+          </label>
+          <label>Collision strategy
+            <select id="labMode"><option value="chain" selected>Separate chaining</option><option value="probe">Linear probing</option></select>
+          </label>
+          <button class="btn" type="button" id="labEx1">Load 10 22 31 4 15 28 17</button>
+          <button class="btn" type="button" id="labEx2">Load 10 20 30 40 50</button>
+          <button class="btn" type="button" id="labEx3">Load cat act dog god</button>
+          <button class="btn" type="button" id="labClr">Clear</button>
+        </div>
+        <div class="stat" id="labStat"></div>
+        <div class="ht" id="labTable" aria-label="Hash table buckets"></div>
+        <div class="log" id="labLog" aria-live="polite">Insert a key to begin.</div>
+      </div>
+      <div class="note tip"><b>Things to try</b>
+        (1) Load <code>10 20 30 40 50</code> with 10 buckets, then switch to 7 or 11: that's why primes matter.
+        (2) Switch to linear probing and delete a key in the middle of a run, then find the key after it: the tombstone keeps the path open.
+        (3) Changing the bucket count re-inserts every key. That's a <b>rehash</b>, and positions change completely.</div>
+    </section>
+
+    <!-- ================= LEVEL 3: USE IT IN C++ ================= -->
+    <section id="set">
+      <div class="sec-head"><span class="badge b3">Level 3 · Use it in C++</span><h2><code>unordered_set</code>: "is it in there?"</h2><p class="lede">A set stores unique keys. Use it when you only need yes/no: "have I seen this number?"</p></div>
+<pre><code>#include &lt;unordered_set&gt;
+using namespace std;
+
+unordered_set&lt;int&gt; s;                              // empty
+unordered_set&lt;int&gt; t = {3, 1, 4, 1};               // {3, 1, 4}: duplicates are dropped
+unordered_set&lt;int&gt; u(nums.begin(), nums.end());    // all values from a vector, de-duplicated
+
+s.insert(5);        // add 5
+s.insert(5);        // already there: nothing happens, still one 5
+s.count(5);         // 1 if present, 0 if not (a set never holds two copies)
+s.contains(5);      // C++20: true / false. Same as count, reads better
+s.erase(5);         // remove 5. Returns how many it removed (0 or 1)
+s.size();           // number of keys
+s.empty();          // true if size is 0
+
+auto [it, added] = s.insert(7);    // insert also tells you if the key was new
+if (!added) cout &lt;&lt; "7 was already in the set";
+
+for (int x : s) cout &lt;&lt; x &lt;&lt; ' ';  // order is NOT sorted and NOT insertion order</code></pre>
+      <div class="note tip"><b>Read it like English</b><code>if (s.count(x))</code> means "if x is in s". <code>count</code> returns 0 or 1, and 0 is false in C++.</div>
+    </section>
+
+    <section id="map">
+      <div class="sec-head"><h2><code>unordered_map</code>: "what goes with this key?"</h2><p class="lede">A map stores key → value pairs. Each key appears once. Think of a dictionary: word → meaning.</p></div>
+<pre><code>#include &lt;unordered_map&gt;
+
+unordered_map&lt;string, int&gt; age;                        // key: string, value: int
+unordered_map&lt;string, int&gt; price = {{"tea", 20}, {"coffee", 50}};
+
+age["ana"] = 25;            // add "ana" with value 25
+age["ana"] = 26;            // "ana" exists, so this overwrites. Still one "ana"
+age.insert({"bo", 30});     // adds only if "bo" is new. Never overwrites
+age.emplace("cy", 41);      // like insert, but builds the pair in place
+age.erase("bo");            // remove by key
+
+age.size();                 // 2  ("ana" and "cy")
+age.count("ana");           // 1 = present, 0 = absent
+age.at("ana");              // 26. Throws std::out_of_range if the key is missing
+
+// Loop over every pair (C++17 structured bindings)
+for (auto&amp; [name, years] : age)
+    cout &lt;&lt; name &lt;&lt; " is " &lt;&lt; years &lt;&lt; '\n';
+
+// The older way: each element is a pair, .first is the key, .second the value
+for (auto&amp; p : age)
+    cout &lt;&lt; p.first &lt;&lt; " -&gt; " &lt;&lt; p.second &lt;&lt; '\n';</code></pre>
+      <p>Values can be anything, including other containers. These all show up in NeetCode:</p>
+<pre><code>unordered_map&lt;int, int&gt; indexOf;               // value -&gt; index      (Two Sum)
+unordered_map&lt;char, int&gt; freq;                 // letter -&gt; count     (Valid Anagram)
+unordered_map&lt;string, vector&lt;string&gt;&gt; groups;  // key -&gt; list of words (Group Anagrams)
+unordered_map&lt;int, vector&lt;int&gt;&gt; adj;           // node -&gt; neighbours  (graphs with sparse labels)
+unordered_map&lt;Node*, Node*&gt; copyOf;            // old node -&gt; new node (Clone Graph)</code></pre>
+    </section>
+
+    <section id="lookup">
+      <div class="sec-head"><h2>Looking up safely: <code>[]</code> vs <code>find</code> vs <code>count</code> vs <code>at</code></h2><p class="lede">This is the #1 source of hash map bugs for beginners.</p></div>
+<pre><code>unordered_map&lt;string, int&gt; stock = {{"apple", 5}};
+
+// 1. find: one lookup, and you get the value too. The best default
+auto it = stock.find("apple");
+if (it != stock.end()) cout &lt;&lt; it-&gt;second;   // 5. it-&gt;first is the key
+
+// 2. count (or contains in C++20): just yes / no
+if (stock.count("pear")) { /* not reached */ }
+
+// 3. operator[]: reads AND inserts
+cout &lt;&lt; stock["pear"];     // prints 0... and "pear" is now IN the map
+cout &lt;&lt; stock.size();      // 2, not 1!
+
+// 4. at: reads, never inserts, throws if missing
+stock.at("grape");         // throws std::out_of_range</code></pre>
+      <div class="tbl"><table>
+        <thead><tr><th>Way to look up</th><th>Key is missing →</th><th>Use it when</th></tr></thead>
+        <tbody>
+          <tr><td><code>m[k]</code></td><td>Inserts <code>k</code> with a default value (0, "", empty vector) and returns it</td><td>Counting (<code>m[k]++</code>), building (<code>m[k].push_back(x)</code>), assigning</td></tr>
+          <tr><td><code>m.find(k)</code></td><td>Returns <code>m.end()</code></td><td>You need the value only if it exists</td></tr>
+          <tr><td><code>m.count(k)</code> / <code>m.contains(k)</code></td><td>Returns 0 / false</td><td>You only need yes or no</td></tr>
+          <tr><td><code>m.at(k)</code></td><td>Throws an exception</td><td>You're sure the key exists and want a loud error if not</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note ok"><b>The good side of []</b>Because a missing key starts at 0, counting is one line:
+        <code>for (char c : s) freq[c]++;</code> turns "banana" into <code>{b:1, a:3, n:2}</code>.</div>
+      <div class="note warn"><b>Common bug</b><code>if (m[x] &gt; 0)</code> inserts every <code>x</code> you check. If you later use <code>m.size()</code> as "number of distinct values", it's wrong. Check with <code>count</code> or <code>find</code> instead.</div>
+    </section>
+
+    <section id="choose">
+      <div class="sec-head"><h2>Which container should I use?</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Container</th><th>Stores</th><th>Order when looping</th><th>Find / insert</th><th>Pick it when</th></tr></thead>
+        <tbody>
+          <tr><td><code>unordered_set&lt;T&gt;</code></td><td>Unique keys</td><td>No order</td><td class="t">O(1) avg</td><td>"Seen before?" checks</td></tr>
+          <tr><td><code>unordered_map&lt;K,V&gt;</code></td><td>Key → value</td><td>No order</td><td class="t">O(1) avg</td><td>Counting, indexing, grouping. Your default map</td></tr>
+          <tr><td><code>set&lt;T&gt;</code></td><td>Unique keys</td><td>Sorted</td><td class="t">O(log n)</td><td>You need the smallest/largest, or "next bigger than x"</td></tr>
+          <tr><td><code>map&lt;K,V&gt;</code></td><td>Key → value</td><td>Sorted by key</td><td class="t">O(log n)</td><td>Sorted output, range queries, or keys with no hash (e.g. <code>pair</code>)</td></tr>
+          <tr><td><code>unordered_multiset</code>, <code>multimap</code></td><td>Keys that may repeat</td><td>—</td><td class="t">—</td><td>Rare in interviews. A map to a count is usually simpler</td></tr>
+          <tr><td><code>vector&lt;int&gt;(26)</code></td><td>Count per small key</td><td>By index</td><td class="t">O(1) always</td><td>Keys are small numbers, e.g. letters <code>'a'..'z'</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Rule of thumb</b>Need order? Use <code>map</code>/<code>set</code> (a balanced tree inside). Don't need order? Use the <code>unordered_</code> version (a hash table inside). Keys are tiny integers? Use a plain array.</div>
+    </section>
+
+    <section id="stdhash">
+      <div class="sec-head"><h2><code>std::hash</code>: what C++ actually uses</h2></div>
+      <p>The C++ containers call <code>std::hash&lt;Key&gt;</code> for you. You can call it yourself to see what's going on:</p>
+<pre><code>#include &lt;functional&gt;
+
+hash&lt;int&gt; hi;
+hash&lt;string&gt; hs;
+cout &lt;&lt; hi(42);       // GCC and Clang print 42: for integers, the hash is the number itself
+cout &lt;&lt; hs("cat");    // some huge number. It differs between compilers
+
+unordered_map&lt;string, int&gt; m = {{"cat", 1}, {"dog", 2}};
+cout &lt;&lt; m.bucket_count();    // how many buckets the table has right now
+cout &lt;&lt; m.bucket("cat");     // which bucket "cat" is in: hash("cat") % bucket_count()</code></pre>
+      <p>Out of the box, <code>std::hash</code> works for: all integer types, <code>char</code>, <code>bool</code>, <code>float</code>/<code>double</code>, pointers, <code>string</code>, <code>string_view</code>. It does <b>not</b> work for <code>pair</code>, <code>tuple</code>, <code>vector</code>, <code>array</code>, or your own structs. For those, see the next section.</p>
+      <div class="note warn"><b>Integer hash is the identity</b>On GCC, <code>hash&lt;int&gt;(k) == k</code>, and the bucket is <code>k % bucket_count</code>. That's the division method. It's fast and fine for normal data, but it's exactly what <a href="#safety">anti-hash attacks</a> exploit.</div>
+    </section>
+
+    <section id="custom">
+      <div class="sec-head"><h2>Custom keys: pairs, grids, structs</h2><p class="lede">Grid problems want <code>unordered_set&lt;pair&lt;int,int&gt;&gt;</code> for visited cells. That line doesn't compile. Here are the fixes, simplest first.</p></div>
+<pre><code>unordered_set&lt;pair&lt;int, int&gt;&gt; seen;   // compile error: no std::hash for pair</code></pre>
+      <h3>Fix 1: turn the key into one number (best for grids)</h3>
+<pre><code>// A cell (r, c) in a grid with `cols` columns has a unique id r * cols + c
+unordered_set&lt;int&gt; seen;
+seen.insert(r * cols + c);
+int r2 = id / cols, c2 = id % cols;    // and back again
+
+// Any two ints: pack them into one 64-bit number
+long long key = ((long long)a &lt;&lt; 32) | (unsigned int)b;
+unordered_set&lt;long long&gt; seenPairs;</code></pre>
+      <h3>Fix 2: turn the key into a string (easiest to write)</h3>
+<pre><code>unordered_set&lt;string&gt; seen;
+seen.insert(to_string(r) + "," + to_string(c));   // the comma stops (1,23) and (12,3) both becoming "123"</code></pre>
+      <p>Slower than Fix 1 because it builds a string each time, but works for any shape of key, such as a whole vector.</p>
+      <h3>Fix 3: use an ordered <code>map</code> / <code>set</code></h3>
+<pre><code>set&lt;pair&lt;int, int&gt;&gt; seen;              // works: pair already supports &lt;
+map&lt;vector&lt;int&gt;, int&gt; countOf;         // works: vector supports &lt; too</code></pre>
+      <p>O(log n) instead of O(1), which is usually fast enough.</p>
+      <h3>Fix 4: write your own hash</h3>
+<pre><code>struct PairHash {
+    size_t operator()(const pair&lt;int, int&gt;&amp; p) const {
+        // Pack both ints into 64 bits (no information lost), then hash that number
+        unsigned long long x = ((unsigned long long)(unsigned int)p.first &lt;&lt; 32)
+                             | (unsigned int)p.second;
+        return hash&lt;unsigned long long&gt;()(x);
+    }
+};
+unordered_set&lt;pair&lt;int, int&gt;, PairHash&gt; seen;        // the hash goes in the 2nd template slot
+unordered_map&lt;pair&lt;int, int&gt;, int, PairHash&gt; dist;   // for maps, the 3rd slot
+
+// For your own struct you also need ==, so the table can tell keys apart in a bucket
+struct Point {
+    int x, y;
+    bool operator==(const Point&amp; o) const { return x == o.x &amp;&amp; y == o.y; }
+};
+struct PointHash {
+    size_t operator()(const Point&amp; p) const {
+        size_t h = hash&lt;int&gt;()(p.x);
+        h ^= hash&lt;int&gt;()(p.y) + 0x9e3779b9 + (h &lt;&lt; 6) + (h &gt;&gt; 2);   // "hash_combine" mixing
+        return h;
+    }
+};
+unordered_set&lt;Point, PointHash&gt; pts;</code></pre>
+      <div class="note warn"><b>Don't combine with plain XOR</b><code>hash(x) ^ hash(y)</code> looks natural but is weak: <code>(1,2)</code> and <code>(2,1)</code> collide, and every <code>(a,a)</code> hashes to 0. The <code>hash_combine</code> line above mixes the bits so order matters.</div>
+      <div class="note"><b>Why a hash table needs ==</b>The hash only picks a bucket. Inside the bucket, the table still compares keys one by one with <code>==</code> to find the exact match. Two different keys may share a hash; they must never be <code>==</code>.</div>
+    </section>
+
+    <section id="arraymap">
+      <div class="sec-head"><h2>When an array is the better hash table</h2></div>
+      <p>If keys are small integers in a known range, the key <i>is</i> the index. That's the direct addressing from <a href="#impl-array">Step 1 of Implementation 1</a>: a "hash table" whose hash function is <code>h(k) = k</code>, with no collisions at all.</p>
+<pre><code>// Valid Anagram with a map
+unordered_map&lt;char, int&gt; cnt;
+for (char c : s) cnt[c]++;
+
+// Valid Anagram with an array: same idea, several times faster
+int cnt[26] = {0};
+for (char c : s) cnt[c - 'a']++;          // 'a' -&gt; 0, 'b' -&gt; 1, ... 'z' -&gt; 25
+for (char c : t) cnt[c - 'a']--;
+for (int i = 0; i &lt; 26; i++) if (cnt[i] != 0) return false;
+
+// Any ASCII character
+vector&lt;int&gt; last(128, -1);                // last index each character was seen
+
+// Values in [0, 10^5]
+vector&lt;bool&gt; seen(100001, false);</code></pre>
+      <div class="note tip"><b>Interview move</b>Write the map version first if it's clearer, then say: "Since the keys are only lowercase letters, I can swap the map for an array of 26. Same big-O, but no hashing and better cache use." That's a small detail interviewers like to hear.</div>
+    </section>
+
+    <!-- ================= LEVEL 4: ADVANCED ================= -->
+    <section id="inside">
+      <div class="sec-head"><span class="badge b4">Level 4 · Advanced</span><h2>How <code>unordered_map</code> works inside</h2></div>
+      <p>GCC's <code>unordered_map</code> is the <a href="#impl-list">linked-list version you built in Level 2</a>, with a few extras. It keeps:</p>
+      <ul>
+        <li>An array of buckets. Each bucket points to the start of its chain.</li>
+        <li>One node per key, allocated on the heap. A node holds the key, the value, and a pointer to the next node. (For string keys it also stores the hash, so rehashing doesn't recompute it.)</li>
+        <li>A <b>max load factor</b>, 1.0 by default. When <code>size() / bucket_count()</code> would go above it, the table <b>rehashes</b>.</li>
+      </ul>
+      <h3>Rehashing step by step</h3>
+      <ol>
+        <li>Allocate a new bucket array, about twice as big (GCC picks the next prime from a built-in list).</li>
+        <li>For every node, compute <code>hash % newBucketCount</code> and link it into its new bucket. The nodes themselves don't move in memory; only the links change.</li>
+        <li>Free the old bucket array.</li>
+      </ol>
+      <p>One insert that triggers a rehash costs O(n). But, exactly like <code>vector::push_back</code>, the table doubles, so rehashes get rarer as it grows. Over n inserts, the total rehash work is under 2n, so insert is <b>O(1) amortized</b> (and O(1) <i>average</i> over how keys spread).</p>
+<pre><code>unordered_map&lt;int, int&gt; m;
+cout &lt;&lt; m.bucket_count();       // 1 on GCC: an empty map starts with almost nothing
+for (int i = 0; i &lt; 100; i++) m[i] = i;
+cout &lt;&lt; m.size();               // 100
+cout &lt;&lt; m.bucket_count();       // a prime above 100 on GCC
+cout &lt;&lt; m.load_factor();        // size() / bucket_count(), always &lt;= max_load_factor()
+cout &lt;&lt; m.max_load_factor();    // 1
+
+// Watch the rehashes happen
+unordered_map&lt;int, int&gt; w;
+size_t lastB = w.bucket_count();
+for (int i = 0; i &lt; 1000; i++) {
+    w[i] = i;
+    if (w.bucket_count() != lastB) {
+        cout &lt;&lt; "size " &lt;&lt; w.size() &lt;&lt; " -&gt; buckets " &lt;&lt; w.bucket_count() &lt;&lt; '\n';
+        lastB = w.bucket_count();
+    }
+}
+// GCC: prime bucket counts, each roughly double the last</code></pre>
+      <h3>Tuning knobs</h3>
+<pre><code>unordered_map&lt;int, int&gt; m;
+m.reserve(100000);          // room for 100000 keys up front: no rehash until then
+m.max_load_factor(0.25);    // shorter chains: faster lookups, more memory
+m.rehash(1 &lt;&lt; 17);          // ask for at least this many buckets</code></pre>
+      <div class="note tip"><b>Speed-up for big inputs</b>If you know you'll insert about n keys, call <code>m.reserve(n)</code> first. Same big-O, but it skips every intermediate rehash. This sometimes turns a borderline TLE into an accept.</div>
+      <h3>Why "average" O(1) and not just O(1)?</h3>
+      <p>A lookup costs "find the bucket" (O(1)) plus "walk the chain". With a good hash and load factor ≤ 1, chains have about 1 item on average, so the walk is O(1). But if every key lands in the same bucket, the chain is n long and each operation is <b>O(n)</b>. That's the worst case you should mention in an interview.</p>
+    </section>
+
+    <section id="invalidation">
+      <div class="sec-head"><h2>Iterator and reference invalidation</h2><p class="lede">Different from vector, and a nice detail to know.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Operation on <code>unordered_map</code></th><th>Iterators</th><th>References / pointers to elements</th></tr></thead>
+        <tbody>
+          <tr><td>Insert that causes a rehash</td><td>All invalidated</td><td><b>Still valid</b> (nodes don't move)</td></tr>
+          <tr><td>Insert without a rehash</td><td>Still valid</td><td>Still valid</td></tr>
+          <tr><td><code>erase</code></td><td>Only the erased one</td><td>Only the erased one</td></tr>
+          <tr><td><code>clear</code></td><td>All</td><td>All</td></tr>
+        </tbody>
+      </table></div>
+<pre><code>unordered_map&lt;string, int&gt; m = {{"a", 1}};
+int&amp; ref = m["a"];
+for (int i = 0; i &lt; 1000; i++) m[to_string(i)] = i;   // many rehashes
+ref = 5;                                               // fine: the node for "a" never moved
+
+// Wrong: inserting while looping (a rehash breaks the loop's iterator)
+for (auto&amp; [k, v] : m) m[k + "x"] = v;                // undefined behaviour
+
+// Right: erase while looping, using the iterator erase returns
+for (auto it = m.begin(); it != m.end(); ) {
+    if (it-&gt;second == 0) it = m.erase(it);
+    else ++it;
+}</code></pre>
+      <div class="note ok"><b>Why LRU Cache works</b>LRU Cache stores <code>unordered_map&lt;int, list&lt;...&gt;::iterator&gt;</code>. Those are iterators into a <code>list</code>, not into the map, and list iterators stay valid no matter what the map does. See the <a href="#patterns">patterns</a>.</div>
+    </section>
+
+    <section id="rolling">
+      <div class="sec-head"><h2>Rolling hash (Rabin–Karp)</h2><p class="lede">Hash every window of a string in O(1) per step. Not needed for most of NeetCode 150, but a classic follow-up for "find a pattern in a string" and "repeated substrings".</p></div>
+      <p>The trick is easiest to see with digits in base 10. The windows of length 3 in <code>"1234"</code> are 123 and 234. To go from one to the next without starting over:</p>
+      <div class="mem"><div class="flow">
+        <span class="k">123</span><span class="arr">− 1·100 →</span>
+        <span class="n">23</span><span class="arr">× 10 →</span>
+        <span class="n">230</span><span class="arr">+ 4 →</span>
+        <span class="b">234</span>
+      </div><p class="cap">Drop the leftmost digit, shift, add the new digit on the right. Three operations, no matter how long the window is.</p></div>
+      <p>The polynomial hash is the same thing in base <code>P</code>, modulo <code>M</code>:</p>
+<pre><code>// Index of the first place `pat` appears in `text`, or -1
+int rabinKarp(const string&amp; text, const string&amp; pat) {
+    const long long P = 31, M = 1'000'000'007;
+    int n = text.size(), L = pat.size();
+    if (L &gt; n) return -1;
+
+    long long hp = 0, hw = 0, pw = 1;           // pattern hash, window hash, P^(L-1)
+    for (int i = 0; i &lt; L; i++) {
+        hp = (hp * P + pat[i]) % M;
+        hw = (hw * P + text[i]) % M;
+        if (i &gt; 0) pw = pw * P % M;
+    }
+    for (int i = 0; ; i++) {
+        // Equal hashes almost always mean equal strings, but double-check: collisions exist
+        if (hp == hw &amp;&amp; text.compare(i, L, pat) == 0) return i;
+        if (i + L == n) return -1;
+        hw = (hw - text[i] * pw % M + M) % M;   // remove the leftmost character
+        hw = (hw * P + text[i + L]) % M;        // shift and add the next character
+    }
+}</code></pre>
+      <div class="note"><b>The + M matters</b>After subtracting, the value can be negative, and in C++ a negative number <code>% M</code> stays negative. Adding <code>M</code> before the <code>%</code> keeps it in range.</div>
+    </section>
+
+    <section id="safety">
+      <div class="sec-head"><h2>Anti-hash attacks (and why "worst case O(n)" is real)</h2></div>
+      <p>On GCC, <code>hash&lt;int&gt;(k) = k</code> and the bucket is <code>k % bucket_count</code>, where bucket counts come from a fixed list of primes. Someone who knows that list can feed in keys that are all multiples of the bucket count. Every key lands in bucket 0, each insert walks the whole chain, and n inserts take O(n²). On competitive programming sites people do this on purpose to break solutions.</p>
+      <p>The fix is the universal hashing idea: mix the bits with a strong function and a random seed chosen at runtime.</p>
+<pre><code>#include &lt;chrono&gt;
+
+struct SafeHash {
+    static uint64_t splitmix64(uint64_t x) {
+        x += 0x9e3779b97f4a7c15;
+        x = (x ^ (x &gt;&gt; 30)) * 0xbf58476d1ce4e5b9;
+        x = (x ^ (x &gt;&gt; 27)) * 0x94d049bb133111eb;
+        return x ^ (x &gt;&gt; 31);
+    }
+    size_t operator()(uint64_t x) const {
+        static const uint64_t SEED = chrono::steady_clock::now().time_since_epoch().count();
+        return splitmix64(x + SEED);   // different every run: no one can predict collisions
+    }
+};
+
+unordered_map&lt;long long, int, SafeHash&gt; m;</code></pre>
+      <div class="note"><b>In an interview</b>You won't need to write this. It's enough to say: "Hash map operations are O(1) on average. In the worst case, with many collisions, they're O(n). A randomised hash function prevents crafted inputs from causing that."</div>
+    </section>
+
+    <section id="gotchas">
+      <div class="sec-head"><h2>Gotchas that cost people interviews</h2></div>
+      <h3>1. <code>m[key]</code> inserts</h3>
+      <p>Reading a missing key with <code>[]</code> adds it with value 0. Use <code>find</code> or <code>count</code> for checks. (See <a href="#lookup">Looking up safely</a>.)</p>
+      <h3>2. Two lookups where one would do</h3>
+<pre><code>if (m.count(k)) total += m[k];      // hashes k twice
+
+auto it = m.find(k);                 // hashes k once
+if (it != m.end()) total += it-&gt;second;</code></pre>
+      <h3>3. The order is not sorted, and can change</h3>
+      <p>Looping over an <code>unordered_map</code> gives no particular order, and the order can change after a rehash. If the answer must be sorted, use <code>map</code> or sort the results afterwards.</p>
+      <h3>4. Keys are read-only</h3>
+      <p>In <code>for (auto&amp; [k, v] : m)</code>, <code>k</code> is <code>const</code>. Changing a key would put it in the wrong bucket. To "rename" a key, erase it and insert the new one.</p>
+      <h3>5. <code>pair</code> / <code>vector</code> keys don't compile</h3>
+      <p>There's no <code>std::hash</code> for them. Encode the key, use <code>map</code>, or write a hash. (See <a href="#custom">Custom keys</a>.)</p>
+      <h3>6. Floating-point keys</h3>
+      <p><code>0.1 + 0.2 == 0.3</code> is false in C++, so they are different keys. Avoid <code>double</code> keys. For slopes (Max Points on a Line), store the fraction as a reduced pair of ints <code>(dy/g, dx/g)</code> instead.</p>
+      <h3>7. String keys aren't free</h3>
+      <p>Each lookup hashes the whole string: O(L). In Group Anagrams with n words of length L, sorting each word is O(L log L) and the map work is O(L) per word, so the total is O(n · L log L).</p>
+      <h3>8. Overkill for small keys</h3>
+      <p>Counting letters or digits? <code>int cnt[26]</code> beats a map every time.</p>
+    </section>
+
+    <!-- ================= APPLY ================= -->
+    <section id="patterns">
+      <div class="sec-head"><span class="eyebrow">Apply it</span><h2>Hashing patterns in NeetCode 150</h2><p class="lede">Most hash problems are one of these shapes. Learn the shape and the problem becomes "which shape is this?"</p></div>
+      <div class="pats">
+        <div class="pat">
+          <h3>Seen set</h3>
+          <p class="used">Contains Duplicate, Happy Number, Linked List Cycle (with a set)</p>
+<pre><code>unordered_set&lt;int&gt; seen;
+for (int x : nums) {
+    if (seen.count(x)) return true;   // seen it before
+    seen.insert(x);
+}
+return false;</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Complement lookup</h3>
+          <p class="used">Two Sum, and any "find a pair that adds up to …"</p>
+<pre><code>unordered_map&lt;int, int&gt; indexOf;     // value -&gt; index
+for (int i = 0; i &lt; (int)nums.size(); i++) {
+    int need = target - nums[i];
+    auto it = indexOf.find(need);
+    if (it != indexOf.end()) return {it-&gt;second, i};
+    indexOf[nums[i]] = i;              // store AFTER checking, so i isn't paired with itself
+}
+return {};</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Frequency count</h3>
+          <p class="used">Valid Anagram, Top K Frequent, Permutation in String, Majority Element</p>
+<pre><code>unordered_map&lt;int, int&gt; freq;
+for (int x : nums) freq[x]++;        // missing keys start at 0
+
+int best = 0, bestVal = 0;
+for (auto&amp; [val, f] : freq)
+    if (f &gt; best) { best = f; bestVal = val; }</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Group by a key</h3>
+          <p class="used">Group Anagrams, Group Shifted Strings</p>
+<pre><code>unordered_map&lt;string, vector&lt;string&gt;&gt; groups;
+for (const string&amp; s : strs) {
+    string key = s;
+    sort(key.begin(), key.end());      // "eat", "tea", "ate" all become "aet"
+    groups[key].push_back(s);
+}
+vector&lt;vector&lt;string&gt;&gt; res;
+for (auto&amp; [key, words] : groups) res.push_back(move(words));</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Prefix sum + map</h3>
+          <p class="used">Subarray Sum Equals K, Contiguous Array, Continuous Subarray Sum · <a href="prefix-sums-cpp.html#count-k">full walkthrough in Prefix Sums</a></p>
+<pre><code>unordered_map&lt;int, int&gt; seenSums;    // prefix sum -&gt; times seen
+seenSums[0] = 1;                      // the empty prefix
+int sum = 0, ans = 0;
+for (int x : nums) {
+    sum += x;
+    auto it = seenSums.find(sum - k); // an earlier prefix that leaves exactly k
+    if (it != seenSums.end()) ans += it-&gt;second;
+    seenSums[sum]++;
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Set + "start of a run"</h3>
+          <p class="used">Longest Consecutive Sequence (O(n), no sorting)</p>
+<pre><code>unordered_set&lt;int&gt; s(nums.begin(), nums.end());
+int best = 0;
+for (int x : s) {
+    if (s.count(x - 1)) continue;      // x isn't the start of a run
+    int len = 1;
+    while (s.count(x + len)) len++;
+    best = max(best, len);
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Sliding window + last-seen map</h3>
+          <p class="used">Longest Substring Without Repeating Characters</p>
+<pre><code>unordered_map&lt;char, int&gt; last;       // char -&gt; last index seen
+int best = 0, left = 0;
+for (int r = 0; r &lt; (int)s.size(); r++) {
+    auto it = last.find(s[r]);
+    if (it != last.end() &amp;&amp; it-&gt;second &gt;= left)
+        left = it-&gt;second + 1;         // jump past the earlier copy
+    last[s[r]] = r;
+    best = max(best, r - left + 1);
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Old → new map</h3>
+          <p class="used">Clone Graph, Copy List with Random Pointer</p>
+<pre><code>unordered_map&lt;Node*, Node*&gt; copyOf;
+Node* clone(Node* node) {
+    if (!node) return nullptr;
+    auto it = copyOf.find(node);
+    if (it != copyOf.end()) return it-&gt;second;
+    Node* c = new Node(node-&gt;val);
+    copyOf[node] = c;                  // save BEFORE recursing: handles cycles
+    for (Node* nb : node-&gt;neighbors) c-&gt;neighbors.push_back(clone(nb));
+    return c;
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Map to a list iterator</h3>
+          <p class="used">LRU Cache (O(1) get and put)</p>
+<pre><code>list&lt;pair&lt;int, int&gt;&gt; order;                          // {key, value}, most recent first
+unordered_map&lt;int, list&lt;pair&lt;int, int&gt;&gt;::iterator&gt; where;
+
+int get(int key) {
+    auto it = where.find(key);
+    if (it == where.end()) return -1;
+    order.splice(order.begin(), order, it-&gt;second);   // move node to front, O(1)
+    return it-&gt;second-&gt;second;
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="complexity">
+      <div class="sec-head"><h2>Complexity cheat sheet</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Operation</th><th>unordered_ (hash)</th><th>map / set (tree)</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><code>insert</code>, <code>emplace</code>, <code>m[k]</code></td><td class="t">O(1) avg, O(n) worst</td><td class="t">O(log n)</td><td>Hash: O(n) on the insert that rehashes, amortized away</td></tr>
+          <tr><td><code>find</code>, <code>count</code>, <code>contains</code>, <code>at</code></td><td class="t">O(1) avg, O(n) worst</td><td class="t">O(log n)</td><td>Worst case when many keys collide</td></tr>
+          <tr><td><code>erase(key)</code></td><td class="t">O(1) avg, O(n) worst</td><td class="t">O(log n)</td><td></td></tr>
+          <tr><td>Loop over everything</td><td class="t">O(n + buckets)</td><td class="t">O(n)</td><td>Hash: no order. Tree: sorted</td></tr>
+          <tr><td>Smallest / largest, "next bigger"</td><td class="t">O(n)</td><td class="t">O(log n)</td><td><code>begin()</code>, <code>rbegin()</code>, <code>lower_bound</code> on trees</td></tr>
+          <tr><td><code>reserve</code>, <code>rehash</code></td><td class="t">O(n)</td><td class="t">—</td><td>Call once at the start to avoid repeated rehashes</td></tr>
+          <tr><td>Any operation with a string key of length L</td><td class="t">× O(L)</td><td class="t">× O(L)</td><td>Hashing or comparing reads the string</td></tr>
+          <tr><td>Space</td><td class="t">O(n)</td><td class="t">O(n)</td><td>Hash tables have extra overhead per key</td></tr>
+          <tr><td>Array as a table (<code>int cnt[26]</code>)</td><td class="t">O(1) always</td><td class="t">—</td><td>Only for small integer keys</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="practice">
+      <div class="sec-head"><h2>Practice ladder</h2><p class="lede">Do these in order. The first two build a hash table by hand; the rest are NeetCode 150 problems (plus one classic) where hashing is the key idea. Ticks are saved in this browser. <span class="prog" id="prog"></span></p></div>
+      <ol class="practice" id="practice"></ol>
+    </section>
+
+    <section id="quiz">
+      <div class="sec-head"><h2>Self-check</h2><p class="lede">Answer out loud first, then open the card.</p></div>
+      <details class="q"><summary>What is a hash function, and what makes a good one?</summary><div class="a"><p>A function that turns a key into a whole number, which the table turns into a bucket index (usually with <code>% bucketCount</code>). A good one is deterministic (same key, same hash), uniform (spreads keys evenly), fast, and uses the whole key.</p></div></details>
+      <details class="q"><summary>What is a collision, and what are two ways to handle it?</summary><div class="a"><p>Two different keys mapping to the same bucket. <b>Separate chaining</b>: each bucket keeps a list of its keys. <b>Open addressing</b>: put the key in another free slot, found by probing (linear, quadratic or double hashing).</p></div></details>
+      <details class="q"><summary>Why is lookup "O(1) on average" and when does it become O(n)?</summary><div class="a"><p>Finding the bucket is O(1), and with a good hash and a load factor around 1 each bucket has about one key, so checking it is O(1). If many keys collide into the same bucket (bad hash, or crafted input), you have to check them one by one: O(n).</p></div></details>
+      <details class="q"><summary>What does <code>m[key]</code> do if the key isn't there? How do you check without inserting?</summary><div class="a"><p>It inserts <code>key</code> with a default value (0 for int) and returns a reference to it. To check without inserting, use <code>m.count(key)</code>, <code>m.contains(key)</code> (C++20), or <code>m.find(key) != m.end()</code>.</p></div></details>
+      <details class="q"><summary>When would you choose <code>map</code> over <code>unordered_map</code>?</summary><div class="a"><p>When you need keys in sorted order, need the smallest/largest key or "the first key ≥ x" (<code>lower_bound</code>), or the key type has no hash (like <code>pair</code>) and you don't want to write one. You pay O(log n) instead of O(1) average.</p></div></details>
+      <details class="q"><summary>Why do hash tables often use a prime number of buckets?</summary><div class="a"><p>With the division method, <code>k % m</code> only looks at the "bottom part" of k. If keys share a factor with m (say all multiples of 10 and m = 10), they pile into a few buckets. A prime m shares no factor with such patterns, so keys spread out.</p></div></details>
+      <details class="q"><summary>What is the load factor, and what happens when it gets too high?</summary><div class="a"><p>Load factor = number of keys ÷ number of buckets. When it passes the maximum (1.0 by default in C++), the table rehashes: it allocates about twice as many buckets and re-inserts every key. That's O(n) once, but amortized O(1) per insert.</p></div></details>
+      <details class="q"><summary>Why can't you write <code>unordered_set&lt;pair&lt;int,int&gt;&gt;</code>? Give three fixes.</summary><div class="a"><p>The standard library has no <code>std::hash</code> for <code>pair</code>. Fixes: encode the pair as one number (<code>r * cols + c</code>, or pack into a <code>long long</code>), encode it as a string (<code>"r,c"</code>), use <code>set&lt;pair&lt;int,int&gt;&gt;</code>, or pass your own hash struct as the second template argument.</p></div></details>
+      <details class="q"><summary>After an <code>unordered_map</code> rehashes, is a reference to a value still valid? An iterator?</summary><div class="a"><p>The reference is still valid: nodes stay where they are and only the bucket links change. Iterators are invalidated. (Compare with vector, where reallocation invalidates both.)</p></div></details>
+      <details class="q"><summary>In open addressing, why mark a deleted slot with a tombstone instead of emptying it?</summary><div class="a"><p>A search stops at the first empty slot. If you empty a slot in the middle of a probe run, keys placed after it become unreachable and searches wrongly say "not found". A tombstone tells searches to keep going, while inserts can still reuse the slot.</p></div></details>
+      <details class="q"><summary>Why does a polynomial string hash beat "add up the letters"?</summary><div class="a"><p>Adding ignores order, so every anagram collides ("cat", "act", "tac" all give 24). Multiplying by a base <code>p</code> at each step weights each position differently, so "cat" = 2934 and "act" = 1074.</p></div></details>
+    </section>
+
+    <section id="keys">
+      <div class="keys">
+        <span class="eyebrow">Key points to remember</span>
+        <ul>
+          <li>A hash table = an array of buckets + a hash function. Key → hash → <code>hash % buckets</code> → look only in that bucket.</li>
+          <li>Two ways to build one: on a plain array (open addressing: probe to the next free slot, tombstones on delete), or with linked lists (chaining: each bucket is a list). Both grow when the load factor gets too high.</li>
+          <li><code>unordered_set</code> for "seen?", <code>unordered_map</code> for key → value. O(1) average, O(n) worst case. Use <code>map</code>/<code>set</code> when you need order.</li>
+          <li><code>m[k]</code> inserts missing keys. Check with <code>find</code> or <code>count</code>; count with <code>m[k]++</code>.</li>
+          <li>Hash methods: division (<code>k % prime</code>), multiplication (golden ratio), folding, mid-square, polynomial for strings, universal (random) for safety.</li>
+          <li>Collisions are handled by chaining (C++) or open addressing with probing and tombstones.</li>
+          <li>Load factor = keys ÷ buckets. Past the limit, the table rehashes (O(n) once, amortized O(1)). Call <code>reserve(n)</code> when you know n.</li>
+          <li><code>pair</code>/<code>vector</code> keys need an encoding, a tree map, or a custom hash. Small integer keys? Use an array.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <a href="../index.html#prereqs">← Back to the handbook</a>
+  <span>Next: build MyHashMap from memory, then start NeetCode Arrays &amp; Hashing in C++.</span>
+</footer>
+
+<script>
+(function(){
+/* ---------- C++ syntax highlighting ---------- */
+const KW = new Set(("auto bool break case catch char class const constexpr continue default delete do double else enum explicit false float for if inline int long namespace new nullptr operator private protected public return short signed sizeof static struct switch template this throw true try typedef typename unsigned using virtual void while").split(" "));
+const TY = new Set(("vector string pair unordered_map unordered_set map set list deque stack queue priority_queue size_t uint64_t std cout cin endl greater less hash chrono Node Chain").split(" "));
+const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|(#\s*\w+(?:[ \t]*<[^>\n]*>)?)|(\b(?:0x[0-9a-fA-F]+|\d[\d']*(?:\.\d+)?)(?:LL|ll|ULL|u|U)?\b)|([A-Za-z_]\w*)/g;
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+document.querySelectorAll("pre > code").forEach(code => {
+  const src = code.textContent;
+  let out = "", last = 0, m;
+  RE.lastIndex = 0;
+  while((m = RE.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = m[0];
+    let cls = null;
+    if(m[1]) cls = "com"; else if(m[2]) cls = "str"; else if(m[3]) cls = "pre"; else if(m[4]) cls = "num";
+    else if(KW.has(t)) cls = "kw"; else if(TY.has(t)) cls = "ty";
+    out += cls ? '<span class="tk-'+cls+'">'+esc(t)+'</span>' : esc(t);
+    last = m.index + t.length;
+  }
+  code.innerHTML = out + esc(src.slice(last));
+
+  /* copy button */
+  const pre = code.parentElement;
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "copy"; btn.textContent = "Copy";
+  btn.addEventListener("click", async () => {
+    try{ await navigator.clipboard.writeText(src); btn.textContent = "Copied"; }
+    catch(e){
+      const r = document.createRange(); r.selectNodeContents(code);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = "Press Ctrl+C";
+    }
+    setTimeout(() => btn.textContent = "Copy", 1500);
+  });
+  wrap.appendChild(btn);
+});
+
+/* ---------- live hash table ---------- */
+const $ = id => document.getElementById(id);
+const lab = { m: 7, mode: "chain", keys: [], table: [] };   // keys: insertion order, used for rehashing
+const TOMB = { tomb: true };
+
+function hashOf(raw){
+  if(/^-?\d{1,9}$/.test(raw)){
+    const k = parseInt(raw, 10);
+    return { key: String(k), h: k, how: k + " % " + lab.m };
+  }
+  let h = 0;
+  for(const ch of raw){
+    const c = (ch >= "a" && ch <= "z") ? ch.charCodeAt(0) - 96 : ch.charCodeAt(0);
+    h = (h * 31 + c) % 1000000007;
+  }
+  return { key: raw, h, how: 'hash("' + raw + '") = ' + h + ", then " + h + " % " + lab.m };
+}
+const idx = h => ((h % lab.m) + lab.m) % lab.m;
+
+function emptyTable(){ lab.table = Array.from({length: lab.m}, () => lab.mode === "chain" ? [] : null); }
+
+function rawInsert(key, h){            // returns a description of what happened
+  const i = idx(h);
+  if(lab.mode === "chain"){
+    const b = lab.table[i];
+    if(b.includes(key)) return { dup: true, i };
+    b.unshift(key);                    // new node at the head, like the linked-list code
+    return { i, slot: i, collided: b.length > 1, len: b.length };
+  }
+  // linear probing: first make sure the key isn't already there
+  const f = rawFind(key, h);
+  if(f.found) return { dup: true, i: f.slot };
+  const path = [];
+  let j = i;
+  for(let step = 0; step < lab.m; step++){
+    const s = lab.table[j];
+    if(s === null || s === TOMB){ lab.table[j] = key; return { i, slot: j, path }; }
+    path.push(j);
+    j = (j + 1) % lab.m;
+  }
+  return { full: true };
+}
+
+function rawFind(key, h){
+  const i = idx(h);
+  if(lab.mode === "chain"){
+    const b = lab.table[i];
+    const pos = b.indexOf(key);
+    return { i, slot: i, found: pos >= 0, checks: pos >= 0 ? pos + 1 : b.length, chain: b.slice(0, pos >= 0 ? pos + 1 : b.length) };
+  }
+  const path = [];
+  let j = i;
+  for(let step = 0; step < lab.m; step++){
+    const s = lab.table[j];
+    if(s === null) return { i, found: false, path, stop: j };
+    path.push(j);
+    if(s === key) return { i, found: true, slot: j, path };
+    j = (j + 1) % lab.m;
+  }
+  return { i, found: false, path, stop: -1 };
+}
+
+let mark = { rows: [], keys: {}, };   // highlight info for the next render
+
+function render(){
+  const t = $("labTable"); t.textContent = "";
+  for(let i = 0; i < lab.m; i++){
+    const row = document.createElement("div");
+    row.className = "ht-row" + (mark.rows.includes(i) ? " hit" : "");
+    const lbl = document.createElement("span"); lbl.className = "ht-idx"; lbl.textContent = "[" + i + "]";
+    const ch = document.createElement("span"); ch.className = "chain";
+    const items = lab.mode === "chain" ? lab.table[i] : (lab.table[i] === null ? [] : [lab.table[i]]);
+    if(items.length === 0){
+      const e = document.createElement("span"); e.className = "slot-empty"; e.textContent = "empty"; ch.appendChild(e);
+    }
+    items.forEach((k, n) => {
+      if(n > 0){ const a = document.createElement("span"); a.className = "ln"; a.textContent = "→"; ch.appendChild(a); }
+      const c = document.createElement("span");
+      if(k === TOMB){ c.className = "chip tomb"; c.textContent = "deleted"; }
+      else { c.className = "chip" + (mark.keys[k] ? " " + mark.keys[k] : ""); c.textContent = k; }
+      ch.appendChild(c);
+    });
+    row.append(lbl, ch);
+    t.appendChild(row);
+  }
+  const n = lab.keys.length, lf = n / lab.m;
+  const st = $("labStat"); st.textContent = "";
+  const add = (txt, alert) => { const s = document.createElement("span"); s.textContent = txt; if(alert) s.className = "alert"; st.appendChild(s); };
+  add("keys = " + n);
+  add("buckets = " + lab.m);
+  add("load factor = " + n + "/" + lab.m + " = " + lf.toFixed(2));
+  if(lab.mode === "chain"){
+    const longest = Math.max(0, ...lab.table.map(b => b.length));
+    add("longest chain = " + longest);
+    if(lf > 1) add("over 1.0: a real unordered_map would rehash now", true);
+  } else {
+    const tombs = lab.table.filter(s => s === TOMB).length;
+    if(tombs) add("tombstones = " + tombs);
+    if(lf > 0.7) add("over 0.7: probe runs get long, real tables grow here", true);
+  }
+  mark = { rows: [], keys: {} };
+}
+
+const log = msg => { $("labLog").textContent = msg; };
+const readKey = () => { const v = $("labKey").value.trim(); return v; };
+
+function doInsert(raw, quiet){
+  const { key, h, how } = hashOf(raw);
+  const r = rawInsert(key, h);
+  if(r.full){ if(!quiet) log("The table is full: linear probing can't place " + key + ". A real table would have grown long before this."); return; }
+  if(r.dup){ mark.rows = [r.i]; mark.keys[key] = "found"; if(!quiet) log(how + " = " + r.i + "\n" + key + " is already in the table. Sets keep one copy, so nothing changes."); return; }
+  lab.keys.push(key);
+  mark.rows = [r.slot]; mark.keys[key] = "new";
+  if(quiet) return;
+  let msg = how + " = " + r.i + "\n";
+  if(lab.mode === "chain"){
+    msg += r.collided ? "Collision! Bucket " + r.i + " already had keys, so " + key + " goes to the front of its chain (length now " + r.len + ")." : "Bucket " + r.i + " was empty. Placed " + key + " there.";
+  } else if(r.path.length){
+    msg += "Slot " + r.path.join(" taken → slot ") + " taken → slot " + r.slot + " free. Placed " + key + " at " + r.slot + " after " + r.path.length + " extra step" + (r.path.length > 1 ? "s" : "") + ".";
+  } else msg += "Slot " + r.i + " was free. Placed " + key + " there.";
+  log(msg);
+}
+
+function doFind(raw){
+  const { key, h, how } = hashOf(raw);
+  const r = rawFind(key, h);
+  let msg = how + " = " + r.i + "\n";
+  if(lab.mode === "chain"){
+    mark.rows = [r.i];
+    r.chain.forEach(k => { mark.keys[k] = "seen"; });
+    if(r.found){ mark.keys[key] = "found"; msg += "Compared with " + r.chain.join(", ") + " → found after " + r.checks + " comparison" + (r.checks > 1 ? "s" : "") + "."; }
+    else msg += r.checks ? "Compared with " + r.chain.join(", ") + " → not found (" + r.checks + " comparison" + (r.checks > 1 ? "s" : "") + "). Other buckets were never touched." : "Bucket " + r.i + " is empty → not found after 0 comparisons.";
+  } else {
+    mark.rows = r.path.slice();
+    r.path.forEach(j => { const s = lab.table[j]; if(s !== TOMB) mark.keys[s] = "seen"; });
+    const steps = r.path.map(j => lab.table[j] === TOMB ? "[" + j + "] deleted, keep going" : "[" + j + "] " + lab.table[j]).join(" → ");
+    if(r.found){ mark.keys[key] = "found"; msg += "Probed " + steps + " → found."; }
+    else { if(r.stop >= 0) mark.rows.push(r.stop); msg += (steps ? "Probed " + steps + " → " : "") + (r.stop >= 0 ? "[" + r.stop + "] empty → stop. Not found." : "checked every slot. Not found."); }
+  }
+  log(msg);
+}
+
+function doDelete(raw){
+  const { key, h, how } = hashOf(raw);
+  const r = rawFind(key, h);
+  if(!r.found){ log(how + " = " + r.i + "\n" + key + " isn't in the table, nothing to delete."); mark.rows = [r.i]; return; }
+  lab.keys = lab.keys.filter(k => k !== key);
+  if(lab.mode === "chain"){
+    const b = lab.table[r.i]; b.splice(b.indexOf(key), 1);
+    mark.rows = [r.i];
+    log(how + " = " + r.i + "\nRemoved " + key + " from bucket " + r.i + "'s chain.");
+  } else {
+    lab.table[r.slot] = TOMB;
+    mark.rows = [r.slot];
+    log(how + " = " + r.i + "\nFound " + key + " in slot " + r.slot + " and left a tombstone there (not 'empty'), so keys placed after it can still be found.");
+  }
+}
+
+function rebuild(note){
+  const keys = lab.keys.slice();
+  lab.keys = []; emptyTable();
+  const dropped = [];
+  keys.forEach(k => {
+    const { h } = hashOf(k);
+    const r = rawInsert(k, h);
+    if(r.full) dropped.push(k); else lab.keys.push(k);
+  });
+  if(note && keys.length){
+    log("Rehashed " + lab.keys.length + " key" + (lab.keys.length === 1 ? "" : "s") + " into " + lab.m + " buckets. Every key's position was recomputed with % " + lab.m + "." + (dropped.length ? "\nNo room for: " + dropped.join(", ") + " (linear probing can hold at most " + lab.m + ")." : ""));
+  }
+  render();
+  return dropped;
+}
+
+function loadKeys(list){
+  lab.keys = []; emptyTable();
+  list.forEach(k => doInsert(k, true));
+  mark = { rows: [], keys: {} };
+  render();
+  log("Loaded " + list.join(", ") + " into " + lab.m + " buckets. Now try Find on one of them.");
+}
+
+const act = fn => () => {
+  const v = readKey();
+  if(!v){ log("Type a key first: a whole number like 17, or a word like cat."); $("labKey").focus(); return; }
+  fn(v); render();
+};
+$("labIns").addEventListener("click", act(v => { doInsert(v); $("labKey").select(); }));
+$("labFind").addEventListener("click", act(doFind));
+$("labDel").addEventListener("click", act(doDelete));
+$("labKey").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); $("labIns").click(); } });
+$("labM").addEventListener("change", e => { lab.m = parseInt(e.target.value, 10); rebuild(true); });
+$("labMode").addEventListener("change", e => { lab.mode = e.target.value; const dropped = rebuild(false); log("Switched to " + (lab.mode === "chain" ? "separate chaining" : "linear probing") + " and re-inserted the keys in their original order." + (dropped.length ? "\nNo room for: " + dropped.join(", ") + " (linear probing holds at most one key per slot)." : "")); });
+$("labEx1").addEventListener("click", () => loadKeys(["10","22","31","4","15","28","17"]));
+$("labEx2").addEventListener("click", () => loadKeys(["10","20","30","40","50"]));
+$("labEx3").addEventListener("click", () => loadKeys(["cat","act","dog","god"]));
+$("labClr").addEventListener("click", () => { lab.keys = []; emptyTable(); render(); log("Cleared. Insert a key to begin."); });
+emptyTable(); render();
+
+/* ---------- practice ladder (ticks saved in localStorage) ---------- */
+const PRACTICE = [
+  ["Design HashSet","https://leetcode.com/problems/design-hashset/","e","Implementation 1 (array + probing) from memory. A set is a map without values"],
+  ["Design HashMap","https://leetcode.com/problems/design-hashmap/","e","Implementation 2 (linked lists) from memory, with rehashing"],
+  ["Contains Duplicate","https://leetcode.com/problems/contains-duplicate/","e","NeetCode 150. Seen set"],
+  ["Valid Anagram","https://leetcode.com/problems/valid-anagram/","e","NeetCode 150. Frequency count, then swap the map for int[26]"],
+  ["Two Sum","https://leetcode.com/problems/two-sum/","e","NeetCode 150. Complement lookup: value -> index"],
+  ["Happy Number","https://leetcode.com/problems/happy-number/","e","NeetCode 150. Seen set to detect a cycle"],
+  ["Group Anagrams","https://leetcode.com/problems/group-anagrams/","m","NeetCode 150. Group by sorted word (or a 26-count key)"],
+  ["Top K Frequent Elements","https://leetcode.com/problems/top-k-frequent-elements/","m","NeetCode 150. Count with a map, then bucket by count"],
+  ["Longest Consecutive Sequence","https://leetcode.com/problems/longest-consecutive-sequence/","m","NeetCode 150. Set + only start counting at run starts"],
+  ["Longest Substring Without Repeating Characters","https://leetcode.com/problems/longest-substring-without-repeating-characters/","m","NeetCode 150. Sliding window + last-seen map"],
+  ["Subarray Sum Equals K","https://leetcode.com/problems/subarray-sum-equals-k/","m","Classic. Prefix sum + count map, seeded with {0: 1}"],
+  ["LRU Cache","https://leetcode.com/problems/lru-cache/","m","NeetCode 150. Map from key to list iterator"]
+];
+const KEY = "prereq-hashing-cpp";
+let done = {};
+try{ done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ done = {}; }
+const list = $("practice"), prog = $("prog");
+const updProg = () => { const n = PRACTICE.filter((_, i) => done[i]).length; prog.textContent = "(" + n + "/" + PRACTICE.length + " done)"; };
+PRACTICE.forEach(([name, url, diff, why], i) => {
+  const li = document.createElement("li");
+  const lb = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = !!done[i]; cb.setAttribute("aria-label", "Mark " + name + " as done");
+  cb.addEventListener("change", () => {
+    if(cb.checked) done[i] = true; else delete done[i];
+    try{ localStorage.setItem(KEY, JSON.stringify(done)); }catch(e){}
+    updProg();
+  });
+  const num = document.createElement("span"); num.className = "num"; num.textContent = String(i + 1).padStart(2, "0");
+  const txt = document.createElement("span");
+  const a = document.createElement("a"); a.className = "pname"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = name;
+  const w = document.createElement("span"); w.className = "why"; w.textContent = why;
+  txt.append(a, w);
+  const d = document.createElement("span"); d.className = "diff " + diff; d.textContent = diff === "e" ? "Easy" : "Medium";
+  lb.append(cb, num, txt, d);
+  li.appendChild(lb);
+  list.appendChild(li);
+});
+updProg();
+
+/* ---------- highlight the current section in the table of contents ---------- */
+const links = [...document.querySelectorAll("nav.toc a")];
+const byId = new Map(links.map(a => [a.getAttribute("href").slice(1), a]));
+if("IntersectionObserver" in window){
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        links.forEach(a => a.classList.remove("on"));
+        const a = byId.get(e.target.id); if(a) a.classList.add("on");
+      }
+    });
+  }, {rootMargin:"0px 0px -70% 0px"});
+  document.querySelectorAll("main section[id]").forEach(s => io.observe(s));
+}
+})();
+</script>
+</body>
+</html>
