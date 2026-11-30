@@ -131,6 +131,8 @@ ol.practice input:checked ~ span .pname{text-decoration:line-through;color:var(-
 .diff.e{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
 .diff.m{color:var(--c-str);background:color-mix(in srgb, var(--c-str) 13%, transparent)}
 .prog{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+ol.practice a.sol{color:var(--ok);font-weight:600;text-decoration:none}
+ol.practice a.sol:hover{text-decoration:underline}
 
 /* quiz */
 details.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;max-width:80ch}
@@ -762,7 +764,7 @@ const KW = new Set(("auto bool break case catch char class const constexpr conti
 const TY = new Set(("vector string pair unordered_map unordered_set map set deque stack queue priority_queue size_t std cout cin endl greater less").split(" "));
 const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|(#\s*\w+(?:[ \t]*<[^>\n]*>)?)|(\b\d[\d']*(?:\.\d+)?(?:LL|ll|ULL|u|U)?\b)|([A-Za-z_]\w*)/g;
 const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-document.querySelectorAll("pre > code").forEach(code => {
+const decorate = code => {
   const src = code.textContent;
   let out = "", last = 0, m;
   RE.lastIndex = 0;
@@ -795,17 +797,18 @@ document.querySelectorAll("pre > code").forEach(code => {
     setTimeout(() => btn.textContent = "Copy", 1500);
   });
   wrap.appendChild(btn);
-});
+};
 
 /* ---------- practice ladder (ticks saved in localStorage) ---------- */
+/* Optional 5th field: path to my solution notes (.md) */
 const PRACTICE = [
-  ["Concatenation of Array","https://leetcode.com/problems/concatenation-of-array/","e","Build a vector of size 2n, or push_back twice"],
+  ["Concatenation of Array","https://leetcode.com/problems/concatenation-of-array/","e","Build a vector of size 2n, or push_back twice","../DSA/Array_and_Hashing/concatenation_of_array.md"],
   ["Design Dynamic Array","https://neetcode.io/problems/dynamicArray","e","Implement the class above from memory"],
   ["Remove Element","https://leetcode.com/problems/remove-element/","e","In-place write pointer"],
   ["Remove Duplicates from Sorted Array","https://leetcode.com/problems/remove-duplicates-from-sorted-array/","e","Write pointer, compare with the last kept value"],
   ["Move Zeroes","https://leetcode.com/problems/move-zeroes/","e","Write pointer, then fill the tail with zeros"],
   ["Merge Sorted Array","https://leetcode.com/problems/merge-sorted-array/","e","Fill from the back so you never overwrite unread values"],
-  ["Contains Duplicate","https://leetcode.com/problems/contains-duplicate/","e","NeetCode 150. Sort, or use an unordered_set"],
+  ["Contains Duplicate","https://leetcode.com/problems/contains-duplicate/","e","NeetCode 150. Sort, or use an unordered_set","../DSA/Array_and_Hashing/contain_duplicate.md"],
   ["Two Sum","https://leetcode.com/problems/two-sum/","e","NeetCode 150. Return vector<int>{i, j}"],
   ["Top K Frequent Elements","https://leetcode.com/problems/top-k-frequent-elements/","m","NeetCode 150. Bucket vector<vector<int>>"],
   ["Product of Array Except Self","https://leetcode.com/problems/product-of-array-except-self/","m","NeetCode 150. Prefix and suffix in the output array"],
@@ -817,7 +820,7 @@ let done = {};
 try{ done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ done = {}; }
 const list = document.getElementById("practice"), prog = document.getElementById("prog");
 const updProg = () => { const n = PRACTICE.filter((_, i) => done[i]).length; prog.textContent = "(" + n + "/" + PRACTICE.length + " done)"; };
-PRACTICE.forEach(([name, url, diff, why], i) => {
+PRACTICE.forEach(([name, url, diff, why, sol], i) => {
   const li = document.createElement("li");
   const lab = document.createElement("label");
   const cb = document.createElement("input");
@@ -835,9 +838,17 @@ PRACTICE.forEach(([name, url, diff, why], i) => {
   const d = document.createElement("span"); d.className = "diff " + diff; d.textContent = diff === "e" ? "Easy" : "Medium";
   lab.append(cb, num, txt, d);
   li.appendChild(lab);
+  if(sol){
+    const s = document.createElement("a"); s.className = "sol"; s.href = sol; s.target = "_blank"; s.rel = "noopener";
+    s.textContent = "My solution →";
+    w.append(" · ", s);
+  }
   list.appendChild(li);
 });
 updProg();
+
+/* highlight + copy buttons for every code block */
+document.querySelectorAll("pre > code").forEach(decorate);
 
 /* ---------- highlight the current section in the table of contents ---------- */
 const links = [...document.querySelectorAll("nav.toc a")];
