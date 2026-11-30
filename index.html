@@ -737,6 +737,16 @@ const PREREQS = [
     "Sounding polite instead of blunt in meetings and interviews",
     "Daily 35-min routine with ELSA, Claude/ChatGPT voice mode and shadowing",
     "28-day plan with tickable days, the AI coach prompt and a self-check"
+   ]},
+  {id:"heap-priority-queue-cpp", track:"dsa", title:"Heaps in C++ (priority_queue)", file:"notes/heap-priority-queue-cpp.html",
+   tags:["C++","Beginner → Advanced","Before week 4"],
+   desc:"Max-heaps and min-heaps with std::priority_queue, and the heap patterns behind every \"K elements\" problem.",
+   topics:[
+    "How a heap works: array layout, sift up/down, why it isn't sorted",
+    "Max-heap by default, min-heap with greater<int>, pairs and tuples",
+    "Custom comparators, the \"sorted last = top\" rule, heapify in O(n)",
+    "Build your own max-heap; K largest → min-heap of size k",
+    "6 templates (kth largest, k closest, stream, merge k, median), 9 problems"
    ]}
 ];
 
@@ -1054,7 +1064,7 @@ function renderPrereqs(){
     card.appendChild(ul);
     card.appendChild(el("div",{cls:"pfoot"},[
       el("label",{"for":"pre-"+p.id},[cb, document.createTextNode("Read and practised")]),
-      el("a",{cls:"open", href:p.file, target:"_blank", rel:"noopener", text:"Open notes →"})
+      el("a",{cls:"open", href:docHref(p.file), target:"_blank", rel:"noopener", text:"Open notes →"})
     ]));
     g.appendChild(card);
   });

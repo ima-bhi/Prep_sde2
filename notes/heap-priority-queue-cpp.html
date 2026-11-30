@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heaps in C++</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --sunk:#E9EDF4; --ink:#141A26; --muted:#586277; --line:#D8DEE8;
+  --accent:#2747C9; --on-accent:#FFFFFF; --ok:#2C7A38; --warn:#B4441C; --tip:#0D7A84;
+  --code-bg:#F7F8FB; --c-kw:#2747C9; --c-type:#0D7A84; --c-str:#A86400; --c-num:#A3367A; --c-com:#7A8396; --c-pre:#2C7A38;
+  --f-display:"Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1219; --surface:#161B25; --sunk:#1D2330; --ink:#E5E8EF; --muted:#9AA3B5; --line:#2A3142;
+  --accent:#8FA3FF; --on-accent:#0E1219; --ok:#6CC97A; --warn:#F08A5D; --tip:#4EC4CC;
+  --code-bg:#11161F; --c-kw:#8FA3FF; --c-type:#4EC4CC; --c-str:#EDA640; --c-num:#E78BC4; --c-com:#7D879A; --c-pre:#6CC97A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:24px 72px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:25px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;margin-top:10px}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:68ch}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:4px}
+
+.top{max-width:1120px;margin:0 auto 28px;display:flex;flex-direction:column;gap:14px}
+.back{font-size:14px;text-decoration:none;align-self:flex-start;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 12px;border-radius:999px}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.facts span{font-family:var(--f-mono);font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 9px;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
+
+.layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px;align-items:start}
+nav.toc{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc .eyebrow{margin-bottom:6px}
+nav.toc a{color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--ink)}
+nav.toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+nav.toc .lvl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
+
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+section>p,section li{max-width:72ch}
+section ul,section ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.badge{font-family:var(--f-mono);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:4px;align-self:flex-start}
+.b1{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.b2{color:var(--accent);background:color-mix(in srgb, var(--accent) 13%, transparent)}
+.b3{color:var(--warn);background:color-mix(in srgb, var(--warn) 13%, transparent)}
+
+/* code */
+.code{position:relative}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13.2px;line-height:1.6;tab-size:4}
+pre code{background:none;padding:0;font-size:inherit;border-radius:0}
+.tk-kw{color:var(--c-kw);font-weight:600}
+.tk-ty{color:var(--c-type)}
+.tk-str{color:var(--c-str)}
+.tk-num{color:var(--c-num)}
+.tk-com{color:var(--c-com);font-style:italic}
+.tk-pre{color:var(--c-pre)}
+.copy{position:absolute;top:8px;right:8px;font:500 11.5px/1 var(--f-body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;opacity:.85}
+.copy:hover{color:var(--accent);border-color:var(--accent);opacity:1}
+
+/* callouts */
+.note{border-left:3px solid var(--c,var(--accent));background:color-mix(in srgb, var(--c,var(--accent)) 7%, var(--surface));border-radius:0 8px 8px 0;padding:11px 14px;font-size:14.5px;max-width:78ch}
+.note b:first-child{display:block;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--accent));margin-bottom:2px}
+.note.warn{--c:var(--warn)}
+.note.tip{--c:var(--tip)}
+.note.ok{--c:var(--ok)}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--sunk)}
+tr:last-child td{border-bottom:none}
+td.t{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+td code{white-space:nowrap}
+
+/* heap diagram */
+.mem{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
+.heapfig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.heapfig h4{margin:0 0 8px;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+svg.tree{width:100%;max-width:340px;height:auto;display:block}
+svg.tree line{stroke:var(--line);stroke-width:2}
+svg.tree circle{fill:color-mix(in srgb, var(--accent) 16%, var(--surface));stroke:color-mix(in srgb, var(--accent) 55%, transparent);stroke-width:1.5}
+svg.tree circle.root{fill:var(--accent);stroke:var(--accent)}
+svg.tree text{fill:var(--ink);font:600 14px var(--f-mono);text-anchor:middle;dominant-baseline:central}
+svg.tree text.on{fill:var(--on-accent)}
+svg.tree text.ix{fill:var(--muted);font-size:10px;font-weight:400}
+.cells{display:grid;grid-template-columns:repeat(6,minmax(36px,1fr));gap:4px;min-width:240px}
+.cell{height:42px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:14px;font-weight:600;background:color-mix(in srgb, var(--accent) 16%, transparent);border:1px solid color-mix(in srgb, var(--accent) 45%, transparent)}
+.cell.root{background:var(--accent);color:var(--on-accent)}
+.idx{display:grid;grid-template-columns:repeat(6,minmax(36px,1fr));gap:4px;min-width:240px;font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:center}
+.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.trace{font-family:var(--f-mono);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.trace .row{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center}
+.trace .arr{display:flex;gap:3px;flex-wrap:wrap}
+.trace .arr i{font-style:normal;min-width:26px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.trace .arr i.hot{background:var(--warn);color:#fff}
+.trace .arr i.done{background:var(--ok);color:#fff}
+
+/* pattern cards */
+.pats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.pat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pat h3{margin:0}
+.pat .used{font-size:13px;color:var(--muted)}
+
+/* practice */
+ol.practice{list-style:none;padding:0;gap:4px}
+ol.practice li{max-width:none}
+ol.practice label{display:grid;grid-template-columns:20px 28px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+ol.practice input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+ol.practice .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+ol.practice .why{display:block;font-size:13px;color:var(--muted)}
+ol.practice input:checked ~ span .pname{text-decoration:line-through;color:var(--muted)}
+ol.practice a.sol{color:var(--ok);font-weight:600;text-decoration:none}
+ol.practice a.sol:hover{text-decoration:underline}
+.diff{font-family:var(--f-mono);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:4px}
+.diff.e{color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)}
+.diff.m{color:var(--c-str);background:color-mix(in srgb, var(--c-str) 13%, transparent)}
+.diff.h{color:var(--warn);background:color-mix(in srgb, var(--warn) 13%, transparent)}
+.prog{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+
+/* quiz */
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;max-width:80ch}
+details.q summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:14.5px}
+details.q[open] summary{border-bottom:1px dashed var(--line)}
+details.q .a{padding:11px 14px;font-size:14.5px;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+
+.keys{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:18px 20px}
+.keys ul{margin-top:10px}
+footer{max-width:1120px;margin:56px auto 0;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:24px}
+  nav.toc{position:static;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:none}
+  nav.toc .eyebrow{width:100%}
+  nav.toc .lvl{display:none}
+  nav.toc a{border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:4px 10px}
+  nav.toc a.on{border-color:var(--accent)}
+  ol.practice label{grid-template-columns:20px 1fr auto}
+  ol.practice .num{display:none}
+  .heapfig{grid-template-columns:1fr}
+  .trace .row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="back" href="../index.html#prereqs">← Back to the handbook</a>
+  <span class="eyebrow">Prerequisite 05 · C++ · Before week 4</span>
+  <h1>Heaps in C++ (<code style="font-size:.8em">priority_queue</code>)</h1>
+  <p class="lede">A heap hands you the largest or smallest element in O(1) and updates in O(log n). That makes it the tool for every "K largest / K smallest / K most frequent" problem. These notes go from what a heap is, to max-heaps and min-heaps with <code>std::priority_queue</code>, to the patterns you'll reuse in week 4.</p>
+  <div class="facts">
+    <span>Level <b>Beginner → Advanced</b></span>
+    <span>Reading <b>≈ 45 min</b></span>
+    <span>Practice <b>9 problems</b></span>
+    <span>Header <b>&lt;queue&gt;</b></span>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <span class="eyebrow">On this page</span>
+    <a href="#why">Why it matters</a>
+    <span class="lvl">Level 1 · Basics</span>
+    <a href="#what">What a heap is</a>
+    <a href="#maxheap">Max-heap</a>
+    <a href="#minheap">Min-heap</a>
+    <span class="lvl">Level 2 · Everyday use</span>
+    <a href="#pairs">Pairs and tuples</a>
+    <a href="#comparators">Custom comparators</a>
+    <a href="#heapify">Build in O(n)</a>
+    <span class="lvl">Level 3 · Advanced</span>
+    <a href="#inside">Push and pop inside</a>
+    <a href="#build">Build your own</a>
+    <a href="#gotchas">Gotchas</a>
+    <span class="lvl">Apply it</span>
+    <a href="#krule">The K-elements rule</a>
+    <a href="#templates">Templates</a>
+    <a href="#alternatives">Heap vs alternatives</a>
+    <a href="#practice">Practice ladder</a>
+    <a href="#quiz">Self-check</a>
+    <a href="#keys">Key points</a>
+  </nav>
+
+  <main>
+    <section id="why">
+      <div class="sec-head"><span class="eyebrow">Start here</span><h2>Why it matters</h2></div>
+      <p>A <b>heap</b> is a structure that always knows its largest (max-heap) or smallest (min-heap) element. In C++ it's <code>std::priority_queue</code>.</p>
+      <ul>
+        <li><b>O(1)</b> to look at the top, <b>O(log n)</b> to add or remove. A sorted array gives O(1) top too, but O(n) to insert.</li>
+        <li><b>The "K" trick:</b> a heap of size k keeps the best k items seen so far at O(log k) each. "Sort everything, take k" is O(n log n). The heap version is <b>O(n log k)</b>, and it works on a stream.</li>
+        <li>NeetCode's Heap / Priority Queue section (week 4) is built on it, and so are Dijkstra, Prim, Merge k Sorted Lists, Task Scheduler and running medians.</li>
+      </ul>
+    </section>
+
+    <!-- ================= LEVEL 1 ================= -->
+    <section id="what">
+      <div class="sec-head"><span class="badge b1">Level 1 · Basics</span><h2>What a heap is</h2></div>
+      <p>A heap is a <b>complete binary tree stored in an array</b>. It has one rule: <b>every parent is ≥ its children</b> in a max-heap (≤ in a min-heap). So the root, <code>arr[0]</code>, is always the maximum (or minimum).</p>
+      <div class="mem" role="img" aria-label="A max-heap holding 9, 8, 5, 1, 3, 2. As a tree: 9 at the root, children 8 and 5; 8 has children 1 and 3; 5 has left child 2. As an array: 9, 8, 5, 1, 3, 2 at indices 0 to 5.">
+        <div class="heapfig">
+          <div>
+            <h4>As a tree</h4>
+            <svg class="tree" viewBox="0 0 320 180" aria-hidden="true">
+              <line x1="160" y1="28" x2="90" y2="88"/><line x1="160" y1="28" x2="230" y2="88"/>
+              <line x1="90" y1="88" x2="50" y2="148"/><line x1="90" y1="88" x2="130" y2="148"/>
+              <line x1="230" y1="88" x2="190" y2="148"/>
+              <circle class="root" cx="160" cy="28" r="18"/><text class="on" x="160" y="28">9</text><text class="ix" x="191" y="16">[0]</text>
+              <circle cx="90" cy="88" r="18"/><text x="90" y="88">8</text><text class="ix" x="60" y="72">[1]</text>
+              <circle cx="230" cy="88" r="18"/><text x="230" y="88">5</text><text class="ix" x="262" y="72">[2]</text>
+              <circle cx="50" cy="148" r="18"/><text x="50" y="148">1</text><text class="ix" x="50" y="174">[3]</text>
+              <circle cx="130" cy="148" r="18"/><text x="130" y="148">3</text><text class="ix" x="130" y="174">[4]</text>
+              <circle cx="190" cy="148" r="18"/><text x="190" y="148">2</text><text class="ix" x="190" y="174">[5]</text>
+            </svg>
+          </div>
+          <div>
+            <h4>As an array</h4>
+            <div class="cells"><div class="cell root">9</div><div class="cell">8</div><div class="cell">5</div><div class="cell">1</div><div class="cell">3</div><div class="cell">2</div></div>
+            <div class="idx"><span>[0]</span><span>[1]</span><span>[2]</span><span>[3]</span><span>[4]</span><span>[5]</span></div>
+            <div class="formula"><span>parent(i) = (i - 1) / 2</span><span>left(i) &nbsp;&nbsp;= 2i + 1</span><span>right(i) &nbsp;= 2i + 2</span></div>
+          </div>
+        </div>
+      </div>
+      <ul>
+        <li><b>It is not sorted.</b> Only parent vs child is ordered. Siblings like 8 and 5 are in no particular order, so you can't read "the 3rd largest" off the array.</li>
+        <li><b>No pointers needed.</b> The tree shape comes from the index formulas, so the whole heap is one <code>vector</code>.</li>
+        <li><b>Height is log n</b>, because the tree is filled level by level. Every O(log n) cost comes from walking one path from root to leaf.</li>
+      </ul>
+    </section>
+
+    <section id="maxheap">
+      <div class="sec-head"><h2>Max-heap: <code>priority_queue&lt;int&gt;</code></h2></div>
+      <p><code>priority_queue</code> is a <b>max-heap by default</b>: <code>top()</code> is the largest element.</p>
+<pre><code>#include &lt;iostream&gt;
+#include &lt;queue&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+int main() {
+    priority_queue&lt;int&gt; maxH;                    // max-heap by default
+    for (int x : {5, 1, 8, 3, 9, 2}) maxH.push(x);
+
+    cout &lt;&lt; maxH.top() &lt;&lt; '\n';                  // 9
+    cout &lt;&lt; maxH.size() &lt;&lt; '\n';                 // 6
+    maxH.pop();                                  // removes 9. pop() returns void!
+    cout &lt;&lt; maxH.top() &lt;&lt; '\n';                  // 8
+
+    while (!maxH.empty()) {                      // drain: always the largest first
+        cout &lt;&lt; maxH.top() &lt;&lt; ' ';
+        maxH.pop();
+    }                                            // 8 5 3 2 1
+}</code></pre>
+      <div class="tbl"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td><code>push(x)</code>, <code>emplace(args…)</code></td><td>Add an element</td><td class="t">O(log n)</td></tr>
+          <tr><td><code>top()</code></td><td>The largest element (smallest in a min-heap)</td><td class="t">O(1)</td></tr>
+          <tr><td><code>pop()</code></td><td>Remove the top. <b>Returns <code>void</code></b></td><td class="t">O(log n)</td></tr>
+          <tr><td><code>size()</code>, <code>empty()</code></td><td>Count, and whether it's empty</td><td class="t">O(1)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note warn"><b>Pop and use</b><code>pop()</code> doesn't give you the element. Read it first: <code>int x = pq.top(); pq.pop();</code></div>
+    </section>
+
+    <section id="minheap">
+      <div class="sec-head"><h2>Min-heap: <code>greater&lt;int&gt;</code></h2></div>
+<pre><code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; minH;   // min-heap
+for (int x : {5, 1, 8, 3, 9, 2}) minH.push(x);
+cout &lt;&lt; minH.top() &lt;&lt; '\n';                           // 1
+
+while (!minH.empty()) { cout &lt;&lt; minH.top() &lt;&lt; ' '; minH.pop(); }   // 1 2 3 5 8 9
+
+// Optional: a short alias for long solutions
+template &lt;class T&gt; using MinHeap = priority_queue&lt;T, vector&lt;T&gt;, greater&lt;T&gt;&gt;;
+MinHeap&lt;int&gt; h;</code></pre>
+      <p>The three template arguments are: the element type, the container underneath (always <code>vector&lt;T&gt;</code>), and the comparator. You have to write the middle one to be allowed to give the third.</p>
+      <div class="note tip"><b>The negation trick</b>Push <code>-x</code> into a max-heap and read it back as <code>-pq.top()</code>: the largest <code>-x</code> is the smallest <code>x</code>. It's quick to type, but it breaks for <code>INT_MIN</code> (<code>-INT_MIN</code> overflows) and is harder to read. Prefer <code>greater&lt;int&gt;</code>.</div>
+    </section>
+
+    <!-- ================= LEVEL 2 ================= -->
+    <section id="pairs">
+      <div class="sec-head"><span class="badge b2">Level 2 · Everyday use</span><h2>Pairs and tuples: order by one value, carry another</h2></div>
+      <p><code>pair</code> and <code>tuple</code> compare the <b>first field first</b>, then the second on a tie, and so on. So <b>put the value you order by first</b>, and the data you need back after it.</p>
+<pre><code>priority_queue&lt;pair&lt;int, int&gt;&gt; pq;          // max-heap of {freq, num}
+pq.push({3, 10});
+pq.push({5, 20});
+pq.push({5, 7});
+pq.push({1, 99});
+cout &lt;&lt; pq.top().first &lt;&lt; ' ' &lt;&lt; pq.top().second &lt;&lt; '\n';   // 5 20  (tie on 5: larger .second wins)
+
+priority_queue&lt;pair&lt;int, int&gt;, vector&lt;pair&lt;int, int&gt;&gt;, greater&lt;pair&lt;int, int&gt;&gt;&gt; minP;
+minP.push({3, 10}); minP.push({1, 99}); minP.push({5, 7});
+cout &lt;&lt; minP.top().first &lt;&lt; ' ' &lt;&lt; minP.top().second &lt;&lt; '\n'; // 1 99
+
+// greater&lt;&gt; with empty brackets works for any type, so you don't repeat a long tuple type
+priority_queue&lt;tuple&lt;int, int, int&gt;, vector&lt;tuple&lt;int, int, int&gt;&gt;, greater&lt;&gt;&gt; minT;
+minT.emplace(4, 0, 0);                      // emplace builds the tuple in place</code></pre>
+      <div class="tbl"><table>
+        <thead><tr><th>Problem</th><th>Element</th><th>Heap</th></tr></thead>
+        <tbody>
+          <tr><td>Top K Frequent</td><td><code>{freq, num}</code></td><td>min-heap of size k</td></tr>
+          <tr><td>K Closest Points</td><td><code>{distance², index}</code></td><td>max-heap of size k</td></tr>
+          <tr><td>Dijkstra</td><td><code>{dist, node}</code></td><td>min-heap</td></tr>
+          <tr><td>Merge K Sorted</td><td><code>{value, listIdx, elemIdx}</code></td><td>min-heap</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="comparators">
+      <div class="sec-head"><h2>Custom comparators (the "backwards" rule)</h2></div>
+      <div class="note"><b>The rule</b><code>priority_queue</code> puts on <b>top</b> the element that would come <b>last</b> if you sorted with the same comparator. <code>less</code> (the default) sorts ascending, so the largest is last: max-heap. <code>greater</code> sorts descending, so the smallest is last: min-heap.</div>
+      <p>So the comparator <code>cmp(a, b)</code> should return <code>true</code> when <b><code>a</code> belongs further from the top than <code>b</code></b>.</p>
+      <h3>Lambda comparator</h3>
+<pre><code>// K Closest Points: max-heap by distance, so the FARTHEST point is on top (easy to evict)
+auto farther = [](const vector&lt;int&gt;&amp; a, const vector&lt;int&gt;&amp; b) {
+    return a[0] * a[0] + a[1] * a[1] &lt; b[0] * b[0] + b[1] * b[1];   // like less: bigger distance on top
+};
+priority_queue&lt;vector&lt;int&gt;, vector&lt;vector&lt;int&gt;&gt;, decltype(farther)&gt; pq(farther);</code></pre>
+      <ul>
+        <li><code>decltype(farther)</code> gives the lambda's type for the template argument.</li>
+        <li>Pass the lambda to the constructor too: <code>pq(farther)</code>. Before C++20 a lambda can't be default-constructed, so leaving it out fails to compile.</li>
+      </ul>
+      <h3>Struct comparator with a tie-break</h3>
+      <p>Top K Frequent <b>Words</b> (LeetCode 692) needs ties broken alphabetically. Keep a min-heap of size k with the <b>worst</b> word on top: lowest frequency, and for equal frequency, the alphabetically <b>largest</b>.</p>
+<pre><code>struct WorstOnTop {
+    // true = a is BETTER than b = a sits further from the top
+    bool operator()(const pair&lt;int, string&gt;&amp; a, const pair&lt;int, string&gt;&amp; b) const {
+        if (a.first != b.first) return a.first &gt; b.first;   // higher frequency is better
+        return a.second &lt; b.second;                         // same frequency: earlier word is better
+    }
+};
+priority_queue&lt;pair&lt;int, string&gt;, vector&lt;pair&lt;int, string&gt;&gt;, WorstOnTop&gt; pq;
+// popping gives the worst first, so reverse the result at the end</code></pre>
+      <div class="note tip"><b>Check yourself</b>Sort with the comparator in your head. Whatever ends up <b>last</b> is your top.</div>
+    </section>
+
+    <section id="heapify">
+      <div class="sec-head"><h2>Build a heap from a vector in O(n)</h2></div>
+      <p>Pushing n items one at a time costs O(n log n). Building from a whole range at once (<b>heapify</b>) is <b>O(n)</b>. <a href="#build">Build your own</a> shows why.</p>
+<pre><code>vector&lt;int&gt; v = {5, 1, 8, 3, 9, 2};
+priority_queue&lt;int&gt; maxH(v.begin(), v.end());                          // O(n)
+priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; minH(v.begin(), v.end());
+
+// Or hand over a whole vector without copying it (comparator first, then the container)
+vector&lt;pair&lt;int, int&gt;&gt; items = { {3, 10}, {5, 20}, {1, 99} };
+priority_queue&lt;pair&lt;int, int&gt;&gt; pq(less&lt;pair&lt;int, int&gt;&gt;(), std::move(items));</code></pre>
+      <p>Use it when all the items are known up front, like Last Stone Weight. <code>&lt;algorithm&gt;</code> also has <code>make_heap</code>, <code>push_heap</code> and <code>pop_heap</code>, which work on a plain <code>vector</code> you can still loop over.</p>
+    </section>
+
+    <!-- ================= LEVEL 3 ================= -->
+    <section id="inside">
+      <div class="sec-head"><span class="badge b3">Level 3 · Advanced</span><h2>What push and pop do inside</h2></div>
+      <h3>push: add at the end, then sift up</h3>
+      <p>Put the new item in the next free slot, then swap it with its parent while it's bigger. At most one swap per level, so O(log n).</p>
+      <div class="mem trace" role="img" aria-label="Pushing 9 into the heap 8, 3, 5, 1: 9 goes to index 4, swaps with its parent 3 at index 1, then with 8 at index 0, ending as 9, 8, 5, 1, 3.">
+        <div class="row"><span>push 9 at the end</span><span class="arr"><i>8</i><i>3</i><i>5</i><i>1</i><i class="hot">9</i></span></div>
+        <div class="row"><span>9 &gt; parent 3 → swap</span><span class="arr"><i>8</i><i class="hot">9</i><i>5</i><i>1</i><i>3</i></span></div>
+        <div class="row"><span>9 &gt; parent 8 → swap</span><span class="arr"><i class="hot">9</i><i>8</i><i>5</i><i>1</i><i>3</i></span></div>
+        <div class="row"><span>at the root → done</span><span class="arr"><i class="done">9</i><i>8</i><i>5</i><i>1</i><i>3</i></span></div>
+      </div>
+      <h3>pop: move the last item to the root, then sift down</h3>
+      <p>The root is the answer, so remove it. Move the last item into its place, then swap it with its <b>larger</b> child while that child is bigger. Again O(log n).</p>
+      <div class="mem trace" role="img" aria-label="Popping from 9, 8, 5, 1, 3, 2: 2 moves to the root, swaps with the larger child 8, then with the larger child 3, ending as 8, 3, 5, 1, 2.">
+        <div class="row"><span>remove 9, move 2 up</span><span class="arr"><i class="hot">2</i><i>8</i><i>5</i><i>1</i><i>3</i></span></div>
+        <div class="row"><span>larger child 8 → swap</span><span class="arr"><i>8</i><i class="hot">2</i><i>5</i><i>1</i><i>3</i></span></div>
+        <div class="row"><span>larger child 3 → swap</span><span class="arr"><i>8</i><i>3</i><i>5</i><i>1</i><i class="hot">2</i></span></div>
+        <div class="row"><span>no children → done</span><span class="arr"><i class="done">8</i><i>3</i><i>5</i><i>1</i><i>2</i></span></div>
+      </div>
+      <div class="note warn"><b>Swap with the larger child</b>Sifting down in a max-heap must pick the <b>larger</b> of the two children. Swap with the smaller one and that child ends up above a bigger sibling, which breaks the heap rule.</div>
+    </section>
+
+    <section id="build">
+      <div class="sec-head"><h2>Build your own max-heap</h2><p class="lede">Write this from memory once and <code>priority_queue</code> stops being a black box. It's about 40 lines, and interviewers sometimes ask for it.</p></div>
+<pre><code>#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+class MaxHeap {
+private:
+    vector&lt;int&gt; a;
+
+    void siftUp(int i) {
+        while (i &gt; 0) {
+            int p = (i - 1) / 2;
+            if (a[p] &gt;= a[i]) break;              // parent already bigger: done
+            swap(a[p], a[i]);
+            i = p;
+        }
+    }
+
+    void siftDown(int i) {
+        int n = a.size();
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, big = i;
+            if (l &lt; n &amp;&amp; a[l] &gt; a[big]) big = l;
+            if (r &lt; n &amp;&amp; a[r] &gt; a[big]) big = r;   // pick the LARGER child
+            if (big == i) break;                  // both children smaller: done
+            swap(a[i], a[big]);
+            i = big;
+        }
+    }
+
+public:
+    MaxHeap() {}
+
+    // Heapify in O(n): sift down every non-leaf, from the last one up to the root
+    MaxHeap(const vector&lt;int&gt;&amp; v) : a(v) {
+        for (int i = (int)a.size() / 2 - 1; i &gt;= 0; i--) siftDown(i);
+    }
+
+    void push(int x) {                            // O(log n)
+        a.push_back(x);
+        siftUp((int)a.size() - 1);
+    }
+
+    int top() const {                             // O(1)
+        if (a.empty()) throw out_of_range("top of empty heap");
+        return a[0];
+    }
+
+    void pop() {                                  // O(log n)
+        if (a.empty()) throw out_of_range("pop from empty heap");
+        a[0] = a.back();
+        a.pop_back();
+        if (!a.empty()) siftDown(0);
+    }
+
+    int size() const { return a.size(); }
+    bool empty() const { return a.empty(); }
+};
+
+int main() {
+    MaxHeap h;
+    for (int x : {5, 1, 8, 3, 9, 2}) h.push(x);
+    cout &lt;&lt; h.top() &lt;&lt; '\n';                     // 9
+    h.pop();
+    cout &lt;&lt; h.top() &lt;&lt; '\n';                     // 8
+    while (!h.empty()) { cout &lt;&lt; h.top() &lt;&lt; ' '; h.pop(); }   // 8 5 3 2 1
+    cout &lt;&lt; '\n';
+
+    MaxHeap built({5, 1, 8, 3, 9, 2});           // heapify
+    cout &lt;&lt; built.top() &lt;&lt; '\n';                 // 9
+}</code></pre>
+      <div class="note"><b>Why heapify is O(n), not O(n log n)</b>Half the nodes are leaves and don't move at all. A quarter can sink at most 1 level, an eighth at most 2, and so on. The total is n/4·1 + n/8·2 + n/16·3 + … &lt; n. Only the few nodes near the top can sink far, and there are very few of them.</div>
+      <div class="note tip"><b>Min-heap version</b>Flip the two comparisons: <code>a[p] &lt;= a[i]</code> in <code>siftUp</code>, and pick the <b>smaller</b> child in <code>siftDown</code>.</div>
+    </section>
+
+    <section id="gotchas">
+      <div class="sec-head"><h2>Gotchas</h2></div>
+      <ol>
+        <li><b><code>pop()</code> returns <code>void</code>.</b> Read <code>top()</code> first.</li>
+        <li><b><code>top()</code> / <code>pop()</code> on an empty heap is undefined behaviour.</b> Check <code>empty()</code> first.</li>
+        <li><b>C++ defaults to a max-heap.</b> Python's <code>heapq</code> and Java's <code>PriorityQueue</code> default to a <b>min</b>-heap. Watch for this when reading solutions in other languages.</li>
+        <li><b>The comparator reads backwards:</b> <code>greater</code> gives a <b>min</b>-heap. Use the "sorted last = top" rule.</li>
+        <li><b>No iterating, no <code>find</code>, no <code>clear()</code>, no "decrease key".</b> To change an item's priority, push a new copy and <b>skip stale entries when you pop them</b> (lazy deletion, as in Dijkstra). To clear: <code>pq = decltype(pq)();</code></li>
+        <li><b><code>size()</code> is unsigned.</b> Write <code>(int)pq.size() &gt; k</code>.</li>
+        <li><b>Overflow in keys:</b> <code>x*x + y*y</code> fits in <code>int</code> for coordinates up to about 3 × 10⁴. Use <code>long long</code> beyond that.</li>
+      </ol>
+    </section>
+
+    <!-- ================= APPLY ================= -->
+    <section id="krule">
+      <div class="sec-head"><span class="eyebrow">Apply it</span><h2>The K-elements rule</h2></div>
+      <div class="note ok"><b>One line to remember</b>The heap's top is the element you'll <b>evict</b>. To keep the k <b>largest</b>, the smallest of them must be on top, so use a <b>min</b>-heap of size k. To keep the k <b>smallest</b>, use a <b>max</b>-heap of size k.</div>
+      <div class="tbl"><table>
+        <thead><tr><th>You want</th><th>Heap</th><th>Max size</th><th>Top is</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>k largest / kth largest</td><td><b>min</b>-heap</td><td>k</td><td>the kth largest</td><td class="t">O(n log k)</td></tr>
+          <tr><td>k smallest / kth smallest</td><td><b>max</b>-heap</td><td>k</td><td>the kth smallest</td><td class="t">O(n log k)</td></tr>
+          <tr><td>k most frequent</td><td><b>min</b>-heap of <code>{freq, num}</code></td><td>k</td><td>the least frequent of the k</td><td class="t">O(n + m log k)</td></tr>
+          <tr><td>k closest points</td><td><b>max</b>-heap of <code>{dist², idx}</code></td><td>k</td><td>the farthest of the k</td><td class="t">O(n log k)</td></tr>
+          <tr><td>merge k sorted lists</td><td><b>min</b>-heap of current heads</td><td>k</td><td>the smallest head</td><td class="t">O(N log k)</td></tr>
+          <tr><td>running median</td><td>max-heap (lower half) + min-heap (upper half)</td><td>n</td><td>the middle values</td><td class="t">O(log n) per add</td></tr>
+          <tr><td>repeatedly take the largest</td><td><b>max</b>-heap</td><td>n</td><td>the current largest</td><td class="t">O(n log n)</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="templates">
+      <div class="sec-head"><h2>Templates</h2><p class="lede">The same few heap moves cover the whole week-4 section. Learn the shape of each one.</p></div>
+      <div class="pats">
+        <div class="pat">
+          <h3>Kth largest</h3>
+          <p class="used">Kth Largest Element in an Array (215)</p>
+<pre><code>int findKthLargest(vector&lt;int&gt;&amp; nums, int k) {
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; minH;
+    for (int x : nums) {
+        minH.push(x);
+        if ((int)minH.size() &gt; k) minH.pop();   // drop the smallest
+    }
+    return minH.top();     // smallest of the k largest
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>K closest</h3>
+          <p class="used">K Closest Points to Origin (973)</p>
+<pre><code>vector&lt;vector&lt;int&gt;&gt; kClosest(vector&lt;vector&lt;int&gt;&gt;&amp; points, int k) {
+    priority_queue&lt;pair&lt;int, int&gt;&gt; maxH;   // {dist², index}
+    for (int i = 0; i &lt; (int)points.size(); i++) {
+        int d = points[i][0] * points[i][0] + points[i][1] * points[i][1];
+        maxH.push({d, i});
+        if ((int)maxH.size() &gt; k) maxH.pop();   // drop the farthest
+    }
+    vector&lt;vector&lt;int&gt;&gt; res;
+    while (!maxH.empty()) {
+        res.push_back(points[maxH.top().second]);
+        maxH.pop();
+    }
+    return res;
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Kth largest in a stream</h3>
+          <p class="used">Kth Largest Element in a Stream (703)</p>
+<pre><code>class KthLargest {
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; minH;
+    int k;
+public:
+    KthLargest(int k, vector&lt;int&gt;&amp; nums) : k(k) {
+        for (int x : nums) add(x);
+    }
+    int add(int val) {
+        minH.push(val);
+        if ((int)minH.size() &gt; k) minH.pop();
+        return minH.top();
+    }
+};</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Merge k sorted</h3>
+          <p class="used">Merge k Sorted Lists (23), Design Twitter (355)</p>
+<pre><code>vector&lt;int&gt; mergeKSorted(vector&lt;vector&lt;int&gt;&gt;&amp; lists) {
+    // {value, which list, index in that list}
+    priority_queue&lt;tuple&lt;int, int, int&gt;, vector&lt;tuple&lt;int, int, int&gt;&gt;, greater&lt;&gt;&gt; minH;
+    for (int i = 0; i &lt; (int)lists.size(); i++)
+        if (!lists[i].empty()) minH.emplace(lists[i][0], i, 0);
+
+    vector&lt;int&gt; res;
+    while (!minH.empty()) {
+        auto [val, li, idx] = minH.top();
+        minH.pop();
+        res.push_back(val);
+        if (idx + 1 &lt; (int)lists[li].size())   // that list's next element
+            minH.emplace(lists[li][idx + 1], li, idx + 1);
+    }
+    return res;
+}</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Running median (two heaps)</h3>
+          <p class="used">Find Median from Data Stream (295)</p>
+<pre><code>class MedianFinder {
+    priority_queue&lt;int&gt; lo;                              // smaller half
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; hi;   // larger half
+public:
+    void addNum(int num) {
+        lo.push(num);
+        hi.push(lo.top()); lo.pop();       // lo's largest goes to hi
+        if (hi.size() &gt; lo.size()) {       // keep lo equal or 1 bigger
+            lo.push(hi.top()); hi.pop();
+        }
+    }
+    double findMedian() {
+        if (lo.size() &gt; hi.size()) return lo.top();
+        return (lo.top() + (double)hi.top()) / 2.0;
+    }
+};
+// add 1 → 1    add 2 → 1.5    add 3 → 2</code></pre>
+        </div>
+        <div class="pat">
+          <h3>Repeatedly take the largest</h3>
+          <p class="used">Last Stone Weight (1046), Task Scheduler (621)</p>
+<pre><code>int lastStoneWeight(vector&lt;int&gt;&amp; stones) {
+    priority_queue&lt;int&gt; maxH(stones.begin(), stones.end());   // O(n) build
+    while (maxH.size() &gt; 1) {
+        int a = maxH.top(); maxH.pop();
+        int b = maxH.top(); maxH.pop();
+        if (a != b) maxH.push(a - b);
+    }
+    return maxH.empty() ? 0 : maxH.top();
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="alternatives">
+      <div class="sec-head"><h2>Heap vs the alternatives</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Method</th><th>Top k of n</th><th>When to pick it</th></tr></thead>
+        <tbody>
+          <tr><td>Sort everything</td><td class="t">O(n log n)</td><td>Simplest. Fine when n is small or you need everything in order</td></tr>
+          <tr><td><b>Heap of size k</b></td><td class="t">O(n log k)</td><td><b>Default answer.</b> Works on streams, and memory is O(k)</td></tr>
+          <tr><td>Heap of everything</td><td class="t">O(n + k log n)</td><td>All data known up front (heapify), k close to n</td></tr>
+          <tr><td>Quickselect (<code>nth_element</code>)</td><td class="t">O(n) avg, O(n²) worst</td><td>One-off kth element, in place: <code>nth_element(v.begin(), v.begin() + k, v.end())</code></td></tr>
+          <tr><td>Bucket sort</td><td class="t">O(n)</td><td>Keys bounded by n, like frequencies in Top K Frequent</td></tr>
+          <tr><td><code>set</code> / <code>multiset</code></td><td class="t">O(n log n)</td><td>When you also need to delete arbitrary items or walk them in order</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="practice">
+      <div class="sec-head"><h2>Practice ladder</h2><p class="lede">NeetCode 150's Heap / Priority Queue section, plus two related problems, in order. Ticks are saved in this browser. <span class="prog" id="prog"></span></p></div>
+      <ol class="practice" id="practice"></ol>
+    </section>
+
+    <section id="quiz">
+      <div class="sec-head"><h2>Self-check</h2><p class="lede">Answer out loud first, then open the card.</p></div>
+      <details class="q"><summary>What does <code>priority_queue&lt;int&gt;</code> put on top, and how do you get the opposite?</summary><div class="a"><p>The largest element: it's a max-heap by default. For a min-heap, write <code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code>.</p></div></details>
+      <details class="q"><summary>You need the kth largest of n numbers. Which heap, what size, and where's the answer?</summary><div class="a"><p>A <b>min</b>-heap of size k. Push each number, and pop whenever the size passes k. The heap then holds the k largest, and its top (the smallest of them) is the kth largest. O(n log k).</p></div></details>
+      <details class="q"><summary>Why does <code>greater&lt;int&gt;</code> give a <i>min</i>-heap?</summary><div class="a"><p>The top is the element that would come <b>last</b> in a sort with that comparator. <code>greater</code> sorts descending, so the smallest comes last and ends up on top.</p></div></details>
+      <details class="q"><summary>What's wrong with <code>int x = pq.pop();</code>?</summary><div class="a"><p><code>pop()</code> returns <code>void</code>. Read <code>pq.top()</code> first, then call <code>pq.pop()</code>.</p></div></details>
+      <details class="q"><summary>Is a heap's array sorted? Can you get the 2nd largest in O(1)?</summary><div class="a"><p>No. Only parents are ≥ their children. The 2nd largest is one of the root's two children, so you can find it with one comparison, but the 3rd largest could be in several places. For "kth", pop k times or use a size-k heap.</p></div></details>
+      <details class="q"><summary>Why is building a heap from n items O(n), when n pushes are O(n log n)?</summary><div class="a"><p>Heapify sifts down from the bottom up. Most nodes are near the bottom and can only sink a level or two. The total work is n/4·1 + n/8·2 + … &lt; n.</p></div></details>
+      <details class="q"><summary>How do you change the priority of an item already in a <code>priority_queue</code>?</summary><div class="a"><p>You can't directly: there's no decrease-key. Push a new entry with the new priority, and when you pop an entry that's out of date (for example, its distance is bigger than the best you've recorded), skip it. This is lazy deletion, as in Dijkstra.</p></div></details>
+      <details class="q"><summary>When would you pick bucket sort or quickselect over a heap for top-k?</summary><div class="a"><p>Bucket sort when the key is bounded by n (like frequencies), for O(n). Quickselect for a one-off kth element in place, O(n) on average. A size-k heap is the safe default, and the only one of the three that works on a stream.</p></div></details>
+    </section>
+
+    <section id="keys">
+      <div class="keys">
+        <span class="eyebrow">Key points to remember</span>
+        <ul>
+          <li>A heap is an array where every parent beats its children. Top is O(1), push and pop are O(log n). It is <b>not</b> sorted.</li>
+          <li><code>priority_queue&lt;int&gt;</code> is a max-heap. Add <code>vector&lt;int&gt;, greater&lt;int&gt;</code> for a min-heap.</li>
+          <li>The top is the one you evict: k largest → min-heap of size k, k smallest → max-heap of size k. That's O(n log k).</li>
+          <li>Push <code>{key, payload}</code> pairs, because pairs compare <code>.first</code> first.</li>
+          <li>Comparator rule: the top is what would come <i>last</i> in a sort with that comparator.</li>
+          <li><code>pop()</code> returns <code>void</code>, and <code>top()</code> on an empty heap is undefined behaviour.</li>
+          <li>Heapify is O(n): build from a range instead of pushing one by one when you have all the data.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <a href="../index.html#prereqs">← Back to the handbook</a>
+  <span>Next: NeetCode Heap / Priority Queue in week 4, in C++.</span>
+</footer>
+
+<script>
+(function(){
+/* ---------- C++ syntax highlighting ---------- */
+const KW = new Set(("auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit false float for if inline int long namespace new nullptr operator private protected public return short signed sizeof static struct switch template this throw true try typedef typename unsigned using virtual void while").split(" "));
+const TY = new Set(("vector string pair tuple array unordered_map unordered_set map set multiset deque stack queue priority_queue size_t std cout cin endl greater less out_of_range").split(" "));
+const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|(#\s*\w+(?:[ \t]*<[^>\n]*>)?)|(\b\d[\d']*(?:\.\d+)?(?:LL|ll|ULL|u|U)?\b)|([A-Za-z_]\w*)/g;
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const decorate = code => {
+  const src = code.textContent;
+  let out = "", last = 0, m;
+  RE.lastIndex = 0;
+  while((m = RE.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = m[0];
+    let cls = null;
+    if(m[1]) cls = "com"; else if(m[2]) cls = "str"; else if(m[3]) cls = "pre"; else if(m[4]) cls = "num";
+    else if(KW.has(t)) cls = "kw"; else if(TY.has(t)) cls = "ty";
+    out += cls ? '<span class="tk-'+cls+'">'+esc(t)+'</span>' : esc(t);
+    last = m.index + t.length;
+  }
+  code.innerHTML = out + esc(src.slice(last));
+
+  /* copy button */
+  const pre = code.parentElement;
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "copy"; btn.textContent = "Copy";
+  btn.addEventListener("click", async () => {
+    try{ await navigator.clipboard.writeText(src); btn.textContent = "Copied"; }
+    catch(e){
+      const r = document.createRange(); r.selectNodeContents(code);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = "Press Ctrl+C";
+    }
+    setTimeout(() => btn.textContent = "Copy", 1500);
+  });
+  wrap.appendChild(btn);
+};
+
+/* ---------- practice ladder (ticks saved in localStorage) ---------- */
+/* Optional 5th field: path to my solution notes (.md) */
+const PRACTICE = [
+  ["Kth Largest Element in a Stream","https://leetcode.com/problems/kth-largest-element-in-a-stream/","e","NeetCode 150. Min-heap of size k; the top is the answer"],
+  ["Last Stone Weight","https://leetcode.com/problems/last-stone-weight/","e","NeetCode 150. Max-heap, take the two largest each round"],
+  ["K Closest Points to Origin","https://leetcode.com/problems/k-closest-points-to-origin/","m","NeetCode 150. Max-heap of {dist², index}, size k"],
+  ["Kth Largest Element in an Array","https://leetcode.com/problems/kth-largest-element-in-an-array/","m","NeetCode 150. Min-heap of size k, or quickselect"],
+  ["Top K Frequent Elements","https://leetcode.com/problems/top-k-frequent-elements/","m","Count, then a min-heap of {freq, num}, size k","../DSA/Array_and_Hashing/top_k_frequent.md"],
+  ["Task Scheduler","https://leetcode.com/problems/task-scheduler/","m","NeetCode 150. Max-heap of counts plus a cooldown queue"],
+  ["Design Twitter","https://leetcode.com/problems/design-twitter/","m","NeetCode 150. Merge k sorted feeds with a heap"],
+  ["Merge k Sorted Lists","https://leetcode.com/problems/merge-k-sorted-lists/","h","Min-heap of the k list heads"],
+  ["Find Median from Data Stream","https://leetcode.com/problems/find-median-from-data-stream/","h","NeetCode 150. Two heaps: max-heap low half, min-heap high half"]
+];
+const KEY = "prereq-heap-priority-queue-cpp";
+const DIFF = {e:"Easy", m:"Medium", h:"Hard"};
+let done = {};
+try{ done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ done = {}; }
+const list = document.getElementById("practice"), prog = document.getElementById("prog");
+const updProg = () => { const n = PRACTICE.filter((_, i) => done[i]).length; prog.textContent = "(" + n + "/" + PRACTICE.length + " done)"; };
+PRACTICE.forEach(([name, url, diff, why, sol], i) => {
+  const li = document.createElement("li");
+  const lab = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = !!done[i]; cb.setAttribute("aria-label", "Mark " + name + " as done");
+  cb.addEventListener("change", () => {
+    if(cb.checked) done[i] = true; else delete done[i];
+    try{ localStorage.setItem(KEY, JSON.stringify(done)); }catch(e){}
+    updProg();
+  });
+  const num = document.createElement("span"); num.className = "num"; num.textContent = String(i + 1).padStart(2, "0");
+  const txt = document.createElement("span");
+  const a = document.createElement("a"); a.className = "pname"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = name;
+  const w = document.createElement("span"); w.className = "why"; w.textContent = why;
+  txt.append(a, w);
+  const d = document.createElement("span"); d.className = "diff " + diff; d.textContent = DIFF[diff] || diff;
+  lab.append(cb, num, txt, d);
+  li.appendChild(lab);
+  if(sol){
+    const s = document.createElement("a"); s.className = "sol"; s.href = /^https?:$/.test(location.protocol) ? sol.replace(/\.md$/, ".html") : sol; s.target = "_blank"; s.rel = "noopener";
+    s.textContent = "My solution →";
+    w.append(" · ", s);
+  }
+  list.appendChild(li);
+});
+updProg();
+
+/* highlight + copy buttons for every code block */
+document.querySelectorAll("pre > code").forEach(decorate);
+
+/* ---------- highlight the current section in the table of contents ---------- */
+const links = [...document.querySelectorAll("nav.toc a")];
+const byId = new Map(links.map(a => [a.getAttribute("href").slice(1), a]));
+if("IntersectionObserver" in window){
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        links.forEach(a => a.classList.remove("on"));
+        const a = byId.get(e.target.id); if(a) a.classList.add("on");
+      }
+    });
+  }, {rootMargin:"0px 0px -70% 0px"});
+  document.querySelectorAll("main section[id]").forEach(s => io.observe(s));
+}
+})();
+</script>
+</body>
+</html>
