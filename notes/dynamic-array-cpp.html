@@ -839,7 +839,7 @@ PRACTICE.forEach(([name, url, diff, why, sol], i) => {
   lab.append(cb, num, txt, d);
   li.appendChild(lab);
   if(sol){
-    const s = document.createElement("a"); s.className = "sol"; s.href = sol; s.target = "_blank"; s.rel = "noopener";
+    const s = document.createElement("a"); s.className = "sol"; s.href = /^https?:$/.test(location.protocol) ? sol.replace(/\.md$/, ".html") : sol; s.target = "_blank"; s.rel = "noopener";
     s.textContent = "My solution →";
     w.append(" · ", s);
   }

@@ -134,6 +134,21 @@ ul.tasks input:checked ~ .txt{color:var(--muted);text-decoration:line-through;te
 .pre-add{border:1px dashed var(--line);border-radius:10px;padding:16px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px;justify-content:center}
 .pre-add code{font-family:var(--f-mono);font-size:12px;background:var(--sunk);padding:1px 5px;border-radius:4px}
 
+/* implementations (rows styled like the week cards) */
+.impl .wk{color:var(--dsa)}
+.impl.done{border-color:color-mix(in srgb, var(--be) 60%, var(--line))}
+.impl.done .wk{background:var(--be);color:var(--on-accent)}
+.impl .istate{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.impl.done .istate{color:var(--be)}
+.impl .chips{display:flex;flex-wrap:wrap;gap:6px}
+.impl .ilist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.impl .ilist code{font-family:var(--f-mono);font-size:12.5px;background:var(--sunk);padding:1px 5px;border-radius:4px}
+.ifoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px}
+.ifoot label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.ifoot input{width:16px;height:16px;accent-color:var(--be);margin:0}
+.ifoot a.open{font:600 13px/1 var(--f-body);text-decoration:none;color:var(--on-accent);background:var(--accent);border-radius:6px;padding:8px 12px}
+.ifoot a.open:hover{filter:brightness(1.1)}
+
 /* neetcode */
 .nc-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
 .nc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
@@ -215,7 +230,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <div class="meter"><div class="row"><span class="lbl">STAR stories drafted</span><span class="big" id="m-st">0/9</span></div><div class="bar" style="--c:var(--beh)"><i id="b-st" style="width:0"></i></div></div>
     </div>
     <nav class="jump" aria-label="Sections">
-      <a href="#prereqs">Prerequisites</a><a href="#plan">Plan at a glance</a><a href="#weeks">Week by week</a><a href="#neetcode">NeetCode tracker</a><a href="#stories">Story bank</a><a href="#routine">Daily routine</a><a href="#loop">The interview loop</a><a href="#resources">Resources</a>
+      <a href="#prereqs">Prerequisites</a><a href="#impls">Implementations</a><a href="#plan">Plan at a glance</a><a href="#weeks">Week by week</a><a href="#neetcode">NeetCode tracker</a><a href="#stories">Story bank</a><a href="#routine">Daily routine</a><a href="#loop">The interview loop</a><a href="#resources">Resources</a>
     </nav>
   </header>
 
@@ -226,6 +241,15 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <p class="lede">Your own notes on the basics each track builds on. Read a topic before the week that needs it, do its practice problems, then mark it done.</p>
     </div>
     <div class="pre-grid" id="pregrid"></div>
+  </section>
+
+  <section id="impls">
+    <div class="sec-head">
+      <span class="eyebrow">Build it yourself · <span id="impl-count">0/0 done</span></span>
+      <h2>Implementations</h2>
+      <p class="lede">Core data structures written from scratch in C++. Each file goes summary → design interface → approach → final code. Read the approach, write the code yourself, compare it with the final code, then mark it done.</p>
+    </div>
+    <div class="weeks" id="impllist"></div>
   </section>
 
   <section id="plan">
@@ -716,6 +740,56 @@ const PREREQS = [
    ]}
 ];
 
+/* Implementations. Each one is a Markdown file in DSA/Implementations/.
+   To add one: put the file there and add an entry here. `id` must be unique and never change,
+   because it's the key that stores the "done" tick. On GitHub Pages, .md links open the rendered .html. */
+const IMPLS = [
+  {id:"static-array", title:"Static Array", file:"DSA/Implementations/static_array.md",
+   meta:"C++ · Easy · Before week 1", tags:["Array","Fixed capacity","Shifting"],
+   desc:"A fixed block of slots plus a length counter. The base the stack and queue are built on.",
+   points:["`get` / `set` with bounds checks against `length`, not capacity",
+    "`pushBack` / `popBack` in O(1)",
+    "`insertAt` shifts right (loop backwards), `removeAt` shifts left (loop forwards)",
+    "`indexOf`, edge cases, and what changes to make it dynamic"]},
+  {id:"dynamic-array", title:"Dynamic Array", file:"DSA/Implementations/dynamic_array.md",
+   meta:"C++ · Easy → Medium · Before week 1 · NeetCode Design Dynamic Array", tags:["std::vector","Heap","Amortized O(1)"],
+   desc:"A static array that grows: when full, allocate a block twice as big, copy, free the old one, then write.",
+   points:["`get`, `set`, `pushback`, `popback`, `resize`, `getSize`, `getCapacity`",
+    "`resize`: allocate → copy `size` elements → `delete[]` old → repoint",
+    "Why ×2 gives amortized O(1) and +k doesn't",
+    "Rule of three: destructor and deep copy; follow-up: shrink at ¼ full"]},
+  {id:"stack-array", title:"Stack using Array", file:"DSA/Implementations/stack_using_array.md",
+   meta:"C++ · Easy · Before week 2 (Stack)", tags:["LIFO","Array","O(1)"],
+   desc:"LIFO on top of a static array: the end of the array is the top of the stack.",
+   points:["`push`, `pop`, `peek`, `empty`, `full`, `size`, all O(1)",
+    "Why `topIdx` starts at −1, and `arr[++topIdx]` vs `arr[topIdx--]`",
+    "Overflow and underflow handling",
+    "Follow-up: two stacks in one array"]},
+  {id:"queue-array", title:"Queue using Array (Circular)", file:"DSA/Implementations/queue_using_array.md",
+   meta:"C++ · Easy → Medium · Before graphs (BFS)", tags:["FIFO","Circular buffer","% CAPACITY"],
+   desc:"FIFO on a static array with head and count, wrapping indices with % so no slot is wasted.",
+   points:["Why shifting is O(n) and moving indices without wrapping fills up early",
+    "`enqueue` at `(head + count) % CAPACITY`, `dequeue` moves head forward",
+    "Why storing `count` avoids the empty-vs-full ambiguity",
+    "Full wrap-around trace; follow-up: circular deque (LeetCode 641)"]},
+  {id:"queue-stacks", title:"Queue using Stacks", file:"DSA/Implementations/queue_using_stacks.md",
+   meta:"C++ · Easy · LeetCode 232", tags:["Two stacks","Amortized O(1)","LeetCode 232"],
+   desc:"A FIFO queue from two LIFO stacks: push to in, pop from out, pour only when out is empty.",
+   points:["`push`, `pop`, `peek`, `empty` with an `in` and an `out` stack",
+    "Why you only pour when `out` is empty",
+    "Amortized O(1): each element is moved at most once",
+    "Reverse problem: stack using queues (next row)"]},
+  {id:"stack-queues", title:"Stack using Queues", file:"DSA/Implementations/stack_using_queues.md",
+   meta:"C++ · Easy · LeetCode 225", tags:["One queue","Rotate on push","LeetCode 225"],
+   desc:"A LIFO stack from FIFO queues: after each push, rotate the older elements behind the new one.",
+   points:["`push`, `pop`, `top`, `empty` with a single `queue`",
+    "Three versions: costly pop, costly push, one queue + rotation",
+    "Why push stays O(n): moving between queues keeps the order",
+    "Compare with Queue using Stacks, where pouring reverses the order for free"]}
+];
+/* On GitHub Pages a .md file is served raw, but Jekyll also builds a rendered .html next to it */
+const docHref = f => /^https?:$/.test(location.protocol) ? f.replace(/\.md$/, ".html") : f;
+
 function richText(s){
   const frag = document.createDocumentFragment();
   s.split("`").forEach((part, i) => {
@@ -771,7 +845,7 @@ const DEFAULT_START = "2026-12-14";
 const OLD_DEFAULT_STARTS = ["2026-11-16", "2026-11-23", "2026-12-10"]; // saved progress still on an old default moves to the new one
 const LS_KEY = "sde2-handbook-v1";
 let state = blank();
-function blank(){ return {start:DEFAULT_START, done:{}, nc:{}, stories:{}, pre:{}}; }
+function blank(){ return {start:DEFAULT_START, done:{}, nc:{}, stories:{}, pre:{}, impl:{}}; }
 function obj(x){ return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
 function normalize(d){
   d = obj(d);
@@ -780,7 +854,8 @@ function normalize(d){
     done: Object.assign({}, obj(d.done)),
     nc: Object.assign({}, obj(d.nc)),
     stories: Object.assign({}, obj(d.stories)),
-    pre: Object.assign({}, obj(d.pre))
+    pre: Object.assign({}, obj(d.pre)),
+    impl: Object.assign({}, obj(d.impl))
   };
 }
 function hasContent(s){ return Object.keys(s.done).length || Object.keys(s.nc).length || Object.keys(s.stories).length || Object.keys(s.pre).length || s.start !== DEFAULT_START; }
@@ -979,7 +1054,7 @@ function renderPrereqs(){
     card.appendChild(ul);
     card.appendChild(el("div",{cls:"pfoot"},[
       el("label",{"for":"pre-"+p.id},[cb, document.createTextNode("Read and practised")]),
-      el("a",{cls:"open", href:p.file, text:"Open notes →"})
+      el("a",{cls:"open", href:p.file, target:"_blank", rel:"noopener", text:"Open notes →"})
     ]));
     g.appendChild(card);
   });
@@ -989,7 +1064,45 @@ function renderPrereqs(){
   ]));
   count();
 }
-function renderAll(){ renderHeader(); renderMeters(); renderGantt(); renderPrereqs(); renderWeeks(); renderNC(); renderStories(); }
+function renderImpls(){
+  const list = $("impllist");
+  const open = new Set([...list.querySelectorAll("details[open]")].map(d => d.dataset.id));
+  list.textContent = "";
+  const count = () => { $("impl-count").textContent = IMPLS.filter(p => state.impl[p.id]).length + "/" + IMPLS.length + " done"; };
+  IMPLS.forEach((p,i) => {
+    const isDone = () => !!state.impl[p.id];
+    const st = el("span",{cls:"istate", text:isDone() ? "Done ✓" : "To do"});
+    const sum = el("summary",{},[
+      el("span",{cls:"wk", text:"I"+String(i+1).padStart(2,"0")}),
+      el("span",{cls:"wtitle"},[el("h3",{text:p.title}), el("span",{cls:"meta", text:p.meta})]),
+      st
+    ]);
+    const cb = el("input",{type:"checkbox", id:"impl-"+p.id});
+    cb.checked = isDone();
+    const ul = el("ul",{cls:"ilist"});
+    (p.points||[]).forEach(t => { const li = el("li"); li.appendChild(richText(t)); ul.appendChild(li); });
+    const body = el("div",{cls:"wbody"},[
+      el("div",{cls:"chips"}, (p.tags||[]).map(t => el("span",{cls:"chip", style:"--c:var(--dsa)", text:t}))),
+      p.desc ? el("p",{cls:"wnote", text:p.desc}) : null,
+      ul,
+      el("div",{cls:"ifoot"},[
+        el("label",{"for":"impl-"+p.id},[cb, document.createTextNode("Implemented from memory")]),
+        el("a",{cls:"open", href:docHref(p.file), target:"_blank", rel:"noopener", text:"Open file →"})
+      ])
+    ]);
+    const det = el("details",{cls:"week impl"+(isDone()?" done":""), "data-id":p.id},[sum, body]);
+    if(open.has(p.id)) det.open = true;
+    cb.addEventListener("change", () => {
+      if(cb.checked) state.impl[p.id] = true; else delete state.impl[p.id];
+      det.classList.toggle("done", cb.checked);
+      st.textContent = cb.checked ? "Done ✓" : "To do";
+      count(); persist(300);
+    });
+    list.appendChild(det);
+  });
+  count();
+}
+function renderAll(){ renderHeader(); renderMeters(); renderGantt(); renderPrereqs(); renderImpls(); renderWeeks(); renderNC(); renderStories(); }
 
 /* ---------- persistence (browser localStorage + JSON export/import) ---------- */
 function setStatus(msg, bad){ const s = $("status"); s.textContent = msg; s.classList.toggle("bad", !!bad); }
